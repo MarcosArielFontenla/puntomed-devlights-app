@@ -189,21 +189,39 @@ npm run build
 
 `npm run test` ejecuta Vitest una vez. GitHub Actions reproduce estas verificaciones por cada PR y cada push a la rama predeterminada.
 
-## Configuración y secretos (futuras features)
+## PostgreSQL de desarrollo
 
-No es necesario conectar una base de datos ni crear JWT para levantar la Foundation.
-
-Cuando se implemente persistencia, el TL proporcionará las instrucciones de acceso al entorno de desarrollo (separado de la base de demostración/producción). La conexión se configura en el backend usando user-secrets:
+Para trabajar en datos, cada integrante levanta PostgreSQL 17 en su máquina. El health y sus pruebas siguen funcionando sin base. Con Docker y Docker Compose v2 o posterior en ejecución, usar desde la raíz:
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<CONEXION_DE_DESARROLLO>" --project backend/src/API/PuntoMed.API.csproj
+node backend/scripts/start-dev-db.mjs
+docker compose ps postgres
 ```
 
-La API ya contiene un UserSecretsId. Reemplazar el marcador por la conexión de desarrollo al ejecutar el comando desde la raíz. El futuro módulo Identity utilizará `Jwt:SigningKey`. En el host se usarán `ConnectionStrings__DefaultConnection` y `Jwt__SigningKey`. Las variables `VITE_` son públicas en el navegador. Mantener secretos y datos personales fuera de Git, issues y PRs.
+El script crea `puntomed_dev` en `127.0.0.1:55432`, espera una consulta SQL exitosa y configura `ConnectionStrings:DefaultConnection` en los user-secrets de la API. Genera una contraseña por máquina en `.puntomed-dev-password.key`, excluida de Git. Conservá ese archivo junto al volumen. Si ya tenías otra conexión, el script la conserva y te avisa. Para elegir la local, respaldá el valor anterior en privado, ejecutá `dotnet user-secrets remove "ConnectionStrings:DefaultConnection" --project backend/src/API/PuntoMed.API.csproj` y repetí el arranque.
 
-### Migraciones
+Para detener la base, usá `docker compose stop postgres`. Al volver a ejecutar el script se reutilizan los datos y la credencial. Si el puerto está ocupado, liberalo antes de arrancar. La base de demo se configura por separado en el host con `ConnectionStrings__DefaultConnection`. Las variables `VITE_` son públicas en el navegador.
 
-Al implementar entidades, cada módulo tendrá DbContext, schema y migraciones propios. Ejecutar migraciones de manera explícita sobre la DB de desarrollo, con la versión local de dotnet-ef que configure el proyecto. El responsable del issue coordinará los cambios para evitar colisiones. No existen migraciones de negocio en la Foundation.
+### Migraciones por módulo
+
+Desde `backend/`, restaurá la herramienta local del repositorio y verificá los contextos disponibles:
+
+```bash
+dotnet tool restore
+dotnet ef --version
+dotnet ef dbcontext list --project src/Modules/Directory --startup-project src/API -- --environment Development
+```
+
+La Foundation todavía no contiene contextos. Al implementar la primera entidad, la responsable del issue incorpora el proveedor `Npgsql.EntityFrameworkCore.PostgreSQL` compatible con EF Core 10 en su módulo, registra su contexto y crea la primera migración en el mismo PR. Cada contexto usa `HasDefaultSchema` y configura `MigrationsHistoryTable("__EFMigrationsHistory", schema)` en `UseNpgsql`. Los schemas son `identity`, `directory`, `professionals`, `scheduling` y `appointments`.
+
+Por ejemplo, una vez registrado `DirectoryDbContext`, Gianella puede ejecutar desde `backend/`:
+
+```bash
+dotnet ef migrations add InitialDirectory --context DirectoryDbContext --project src/Modules/Directory --startup-project src/API --output-dir Infrastructure/Migrations -- --environment Development
+dotnet ef database update --context DirectoryDbContext --project src/Modules/Directory --startup-project src/API -- --environment Development
+```
+
+Antes de aplicar, verificá que el entorno apunta a `puntomed_dev`. Una variable `ConnectionStrings__DefaultConnection` de la terminal tiene precedencia sobre user-secrets. Cada integrante aplica las migraciones en su base local. El TL coordina la aplicación explícita en demo después de revisar el PR.
 
 ## Cómo trabajamos
 

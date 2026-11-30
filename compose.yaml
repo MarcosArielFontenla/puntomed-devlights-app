@@ -1,0 +1,29 @@
+name: puntomed-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: puntomed_dev
+      POSTGRES_USER: puntomed_dev
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=\"$$(cat \"$$POSTGRES_PASSWORD_FILE\")\" psql -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" -Atqc 'SELECT 1'"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+secrets:
+  postgres_password:
+    file: ./.puntomed-dev-password.key
+
+volumes:
+  pgdata:
