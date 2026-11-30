@@ -1,0 +1,31 @@
+# Archivos locales
+/BE_MODULAR_MONOLITH_BOOTCAMP_TEMPLATE.md
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.key
+*.publishsettings
+.aws/
+
+# .NET
+**/bin/
+**/obj/
+TestResults/
+*.trx
+
+# Frontend
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vercel/

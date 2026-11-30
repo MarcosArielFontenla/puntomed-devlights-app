@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>PuntoMed-API-Development</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Modules/Identity/PuntoMed.Modules.Identity.csproj" />
+    <ProjectReference Include="../Modules/Directory/PuntoMed.Modules.Directory.csproj" />
+    <ProjectReference Include="../Modules/Professionals/PuntoMed.Modules.Professionals.csproj" />
+    <ProjectReference Include="../Modules/Scheduling/PuntoMed.Modules.Scheduling.csproj" />
+    <ProjectReference Include="../Modules/Appointments/PuntoMed.Modules.Appointments.csproj" />
+  </ItemGroup>
+</Project>

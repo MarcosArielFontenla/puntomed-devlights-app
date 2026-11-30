@@ -1,0 +1,283 @@
+# PuntoMed — Plataforma de acceso a servicios de salud
+
+> Proyecto académico Full Stack · Bootcamp React + .NET · Diciembre 2026
+
+PuntoMed (nombre provisional) facilita encontrar profesionales y establecimientos de salud por especialidad y localidad, conocer sus direcciones, contactos y coberturas aceptadas, y reservar turnos cuando hay disponibilidad. Los profesionales gestionan su perfil y agenda, y el administrador mantiene los catálogos de la plataforma. Es un MVP académico con datos ficticios, no un servicio de atención médica real.
+
+La visión, los flujos y las prioridades se desarrollan en [PUNTOMED_DOCUMENTACION_PROYECTO.md](PUNTOMED_DOCUMENTACION_PROYECTO.md). Esta revisión del 29/11/2026 reemplaza el enfoque de un solo consultorio.
+
+## Equipo
+
+| Integrante | Rol |
+|---|---|
+| Marcos | Team Lead & Full Stack Developer |
+| Valentina | Full Stack Developer |
+| Priscila | Full Stack Developer |
+| Gianella | Full Stack Developer |
+
+Cada integrante trabaja en funcionalidades completas de frontend y backend, mediante issues y pull requests. Los módulos no son propiedad exclusiva de una persona.
+
+## Estado de desarrollo
+
+**Foundation implementada.** La página inicial consulta la API y muestra si está conectada. La solución incluye cinco módulos registrados, pruebas de la conexión y un workflow de CI. El directorio público, la autenticación y las reservas forman parte del backlog.
+
+### Alcance del MVP
+
+- **P0:** catálogo público de profesionales y establecimientos; búsqueda por especialidad y localidad; perfiles con dirección, contacto y coberturas/atención particular; registro e inicio de sesión y tres roles; edición de perfil profesional, horarios, disponibilidad, reservas, cancelaciones y agenda; administración mínima de catálogos y publicación.
+- **P1:** filtro por cobertura médica, mapa, filtro de establecimientos con guardia 24 hs declarada, dashboard básico y estados de atención. La guardia es informativa y ficticia: no hay solicitudes, triage, lista de espera ni atención de emergencias.
+- **P2:** geolocalización, búsqueda por distancia, SignalR, excepciones de horarios y recordatorios por email.
+
+Simplificaciones: una especialidad y un establecimiento principal por profesional; varias coberturas seleccionables y atención particular; localidades y coberturas precargadas; turnos de 30 minutos que se confirman si hay disponibilidad. Se admiten varios establecimientos en el catálogo, sin cuentas independientes por establecimiento ni multitenancy.
+
+Fuera de alcance: IA, diagnósticos, recetas, historias clínicas, integración/validación de afiliaciones de obras sociales o prepagas, facturación, pagos y videoconsultas. Usar únicamente datos ficticios en desarrollo y demostración.
+
+## Stack
+
+| Área | Tecnología |
+|---|---|
+| Frontend | React, Vite, TypeScript, Tailwind CSS, React Router |
+| Backend | ASP.NET Core Web API (.NET 10) |
+| Arquitectura | Modular Monolith simplificado |
+| Persistencia prevista | EF Core, Npgsql, PostgreSQL |
+| Base de datos prevista | Neon (compatible con Supabase/Railway PostgreSQL) |
+| Autenticación prevista | ASP.NET Core Identity + JWT |
+| Testing | xUnit, Vitest |
+| CI | GitHub Actions |
+| Hosting previsto | Vercel + Railway |
+| Gestión de proyecto | GitHub Issues + Projects |
+
+## Arquitectura
+
+```mermaid
+flowchart TD
+    FE["Frontend React"] --> API["ASP.NET Core API"]
+    subgraph MM["Modular Monolith"]
+        API --> ID["Identity"]
+        API --> DIR["Directory"]
+        API --> PR["Professionals"]
+        API --> SC["Scheduling"]
+        API --> AP["Appointments"]
+    end
+    ID --> DB[("PostgreSQL")]
+    PR --> DB
+    SC --> DB
+    AP --> DB
+    DIR --> DB
+```
+
+La API registra cinco módulos independientes. Cada módulo es un proyecto .NET con carpetas Domain, Application e Infrastructure. El diagrama incluye PostgreSQL como destino de la futura persistencia. Hoy la API arranca sin conexión a una base.
+
+| Módulo | Responsabilidad |
+|---|---|
+| Identity | Usuarios, roles, autenticación y pacientes |
+| Directory | Establecimientos, localidades, especialidades, coberturas y búsqueda de establecimientos |
+| Professionals | Perfiles y búsqueda de profesionales, especialidad, establecimiento y coberturas aceptadas |
+| Scheduling | Horarios y disponibilidad |
+| Appointments | Reservas, cancelaciones y estados de turnos |
+
+Las capas internas son convenciones de organización. Application puede acceder al DbContext de su módulo directamente; los controllers solo exponen HTTP y llaman servicios. Los módulos no acceden a las tablas ni DbContexts de otros módulos. Se usará un schema y migraciones por módulo cuando existan sus entidades.
+
+No utilizamos CQRS, MediatR, repositorios genéricos, event bus ni microservicios.
+
+## Estructura del repositorio
+
+```text
+frontend/               # React SPA
+  src/app/              # Composición, routing
+  src/components/       # Componentes reutilizables
+  src/features/         # Funcionalidades por módulo
+  src/lib/              # Cliente HTTP
+  src/pages/            # Páginas comunes
+backend/
+  PuntoMed.sln
+  src/API/              # Controllers y Program.cs
+  src/Modules/          # Identity, Directory, Professionals, Scheduling, Appointments
+  tests/PuntoMed.Tests/
+  Dockerfile
+AGENTS.md               # Convenciones para agentes de código
+.github/
+  workflows/            # CI
+  ISSUE_TEMPLATE/
+  pull_request_template.md
+```
+
+## Requisitos para levantar el proyecto
+
+- Git.
+- SDK .NET 10.0.401 o un parche posterior de la banda 10.0.4xx (ver `backend/global.json`).
+- Node.js 22.23.5 y npm. El CI toma la versión de Node de `frontend/.nvmrc`.
+- IDE a elección: Visual Studio, Rider o VS Code con soporte C# y TypeScript.
+- Acceso al repo; PostgreSQL será necesario cuando se incorporen funcionalidades persistentes, no para ejecutar el health inicial.
+
+Comprobar herramientas:
+
+```bash
+git --version
+dotnet --info
+node --version
+npm --version
+```
+
+## Inicio rápido
+
+Abrir dos terminales en la raíz del repositorio, una para la API y otra para React.
+
+### 1. Clonar
+
+```bash
+git clone https://github.com/MarcosArielFontenla/puntomed-devlights-app.git
+cd puntomed-devlights-app
+```
+
+Mientras el repositorio sea privado, cada integrante necesita acceso en GitHub para clonarlo.
+
+### 2. Backend (terminal 1)
+
+```bash
+cd backend
+dotnet restore PuntoMed.sln --locked-mode
+dotnet build PuntoMed.sln --no-restore
+dotnet run --project src/API/PuntoMed.API.csproj --launch-profile http
+```
+
+API de desarrollo: http://localhost:5080
+
+Health: http://localhost:5080/health — debe responder HTTP 200 con {"status":"ok"}. Este endpoint verifica el proceso, no la conexión a la base de datos.
+
+El documento OpenAPI está disponible en Development. [Abrir el JSON local](http://localhost:5080/openapi/v1.json).
+
+### 3. Frontend (terminal 2)
+
+Desde la raíz del repo:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Frontend de desarrollo: http://localhost:5173
+
+La configuración local apunta al backend del puerto 5080. Para cambiarla, copiar `frontend/.env.example` a `frontend/.env.local`, ajustar la URL y reiniciar Vite.
+
+```dotenv
+VITE_API_BASE_URL=http://localhost:5080
+```
+
+Abrir la aplicación y comprobar que la pantalla inicial informe conexión con la API. Mantener las dos terminales ejecutándose.
+
+### 4. Validar antes de enviar un PR
+
+Desde la raíz, backend:
+
+```bash
+cd backend
+dotnet restore PuntoMed.sln --locked-mode
+dotnet build PuntoMed.sln -c Release --no-restore
+dotnet test PuntoMed.sln -c Release --no-build
+```
+
+Desde otra terminal en la raíz, validar el frontend.
+
+```bash
+cd frontend
+npm ci
+npm run lint
+npm run test
+npm run build
+```
+
+`npm run test` ejecuta Vitest una vez. GitHub Actions reproduce estas verificaciones por cada PR y cada push a la rama predeterminada.
+
+## Configuración y secretos (futuras features)
+
+No es necesario conectar una base de datos ni crear JWT para levantar la Foundation.
+
+Cuando se implemente persistencia, el TL proporcionará las instrucciones de acceso al entorno de desarrollo (separado de la base de demostración/producción). La conexión se configura en el backend usando user-secrets:
+
+```bash
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<CONEXION_DE_DESARROLLO>" --project backend/src/API/PuntoMed.API.csproj
+```
+
+La API ya contiene un UserSecretsId. Reemplazar el marcador por la conexión de desarrollo al ejecutar el comando desde la raíz. El futuro módulo Identity utilizará `Jwt:SigningKey`. En el host se usarán `ConnectionStrings__DefaultConnection` y `Jwt__SigningKey`. Las variables `VITE_` son públicas en el navegador. Mantener secretos y datos personales fuera de Git, issues y PRs.
+
+### Migraciones
+
+Al implementar entidades, cada módulo tendrá DbContext, schema y migraciones propios. Ejecutar migraciones de manera explícita sobre la DB de desarrollo, con la versión local de dotnet-ef que configure el proyecto. El responsable del issue coordinará los cambios para evitar colisiones. No existen migraciones de negocio en la Foundation.
+
+## Cómo trabajamos
+
+1. Revisar el Project y tomar el issue asignado por el TL; leer AGENTS.md y la documentación funcional.
+2. Leer su alcance y criterios de aceptación. Consultar dudas antes de introducir cambios de arquitectura.
+3. Actualizar la rama base y crear una rama por issue, incluyendo el nombre de la integrante.
+4. Implementar la funcionalidad completa, escribir las pruebas pertinentes y validar localmente.
+5. Abrir PR hacia la rama principal, con el issue relacionado (Closes #N).
+6. Revisar el código entre compañeras/os, atender comentarios y esperar CI aprobado.
+7. Al hacer merge, verificar que el issue y estado del Project se actualicen.
+
+La rama principal del repositorio es `master`. Ejemplo de trabajo por issue:
+
+```bash
+git switch master
+git pull --ff-only origin master
+git switch -c feat/12-valentina-login
+# Implementar y probar los cambios
+git add <archivos_modificados>
+git commit -m "feat: implement patient login"
+git push -u origin feat/12-valentina-login
+```
+
+El número y la tarea son ilustrativos. No realizar commits directos sobre la rama principal.
+
+### GitHub Projects
+
+- Vista Backlog: tabla (Title, Assignees, Status, Priority, Sprint, Size, Module, Labels, Linked pull requests).
+- Vista Sprint Board: agrupada por Status.
+- Estados: Backlog → Ready → In Progress → In Review → Done.
+- Label blocked para impedimentos; P0 esencial, P1 diferencial, P2 opcional.
+
+El TL creará el Project, las asignaciones y el backlog real una vez publicada la Foundation.
+
+### Definition of Done
+
+- [ ] Cumple criterios de aceptación del issue.
+- [ ] Frontend y backend integrados, si corresponde.
+- [ ] Validaciones, autorización y manejo de errores adecuados.
+- [ ] Pruebas pertinentes ejecutadas y CI aprobado.
+- [ ] Sin secretos ni datos reales.
+- [ ] PR vinculado y revisado; integrado en rama principal.
+- [ ] Issue y Project actualizados.
+
+## Cronograma
+
+| Fase | Fechas de 2026 | Objetivo |
+|---|---|---|
+| Definición | 28–29 nov. | Alcance, arquitectura, repo y organización |
+| Sprint 1 | 30 nov.–3 dic. | Foundation, Identity, catálogos iniciales y primer flujo desplegado |
+| Sprint 2 | 4–8 dic. | Directorio, búsqueda, perfiles, disponibilidad y reserva |
+| Sprint 3 | 9–11 dic. | Cancelaciones, agenda, administración e integración; P1 solo si P0 está estable |
+| Estabilización | 12–13 dic. | Pruebas, correcciones, UX y documentación |
+| Entrega | 14 dic. | MVP estable |
+| Preparación | 15–17 dic. | Ensayo de demo y presentación |
+| Presentación | 18 dic. | Demo funcional y arquitectura |
+
+Feature freeze: 11/12. No agregar funcionalidades después; priorizar estabilidad.
+
+## Despliegue previsto
+
+- Vercel usa `frontend/` como raíz, `npm ci` para instalar, `npm run build` para compilar y `dist/` como salida. Configurar `VITE_API_BASE_URL` antes del build. `vercel.json` sirve los assets y dirige las rutas de navegación a React.
+- Railway usa `backend/` como contexto del Dockerfile y `/health` para liveness. El contenedor escucha en `PORT` (8080 por defecto). Configurar `Cors__AllowedOrigins__0` con el origen HTTPS público del frontend, sin barra final. Para otro origen usar el índice 1.
+- Neon: conexión PostgreSQL desde la API únicamente. Entornos separados y migraciones controladas por el TL.
+
+Para probar el contenedor localmente, ejecutar desde la raíz y abrir [el health del contenedor](http://localhost:8080/health).
+
+```bash
+docker build -t puntomed-api:foundation backend
+docker run --rm -p 127.0.0.1:8080:8080 puntomed-api:foundation
+```
+
+La publicación y la configuración de los entornos quedan a cargo del TL.
+
+---
+
+Proyecto académico. El producto y su diseño visual seguirán evolucionando con el equipo.

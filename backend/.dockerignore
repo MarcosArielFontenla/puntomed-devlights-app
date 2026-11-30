@@ -1,0 +1,8 @@
+**/bin
+**/obj
+**/.env*
+**/TestResults
+tests/
+**/*.user
+**/*.pfx
+**/*.pem
