@@ -236,7 +236,7 @@ El número y la tarea son ilustrativos. No realizar commits directos sobre la ra
 - Estados: Backlog → Ready → In Progress → In Review → Done.
 - Label blocked para impedimentos; P0 esencial, P1 diferencial, P2 opcional.
 
-El TL creará el Project, las asignaciones y el backlog real una vez publicada la Foundation.
+El [Backlog](https://github.com/users/MarcosArielFontenla/projects/9/views/1) reúne todos los issues con sprint, prioridad, tamaño y módulo. El [Sprint Board](https://github.com/users/MarcosArielFontenla/projects/9/views/2) permite seguir el trabajo por estado. Al tomar un issue, asignátelo en GitHub y movelo a In Progress. La persona sugerida en la descripción sirve para orientar el reparto.
 
 ### Definition of Done
 
