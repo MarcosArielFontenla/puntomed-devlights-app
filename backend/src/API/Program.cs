@@ -3,8 +3,10 @@ using PuntoMed.Modules.Directory;
 using PuntoMed.Modules.Professionals;
 using PuntoMed.Modules.Scheduling;
 using PuntoMed.Modules.Appointments;
+using PuntoMed.API.Commands;
 
-var builder = WebApplication.CreateBuilder(args);
+var provisionIdentity = args.FirstOrDefault() == IdentityProvisioningCommand.Name;
+var builder = WebApplication.CreateBuilder(provisionIdentity ? [] : args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
@@ -20,6 +22,15 @@ builder.Services.AddSchedulingModule();
 builder.Services.AddAppointmentsModule();
 
 var app = builder.Build();
+if (provisionIdentity)
+{
+    await using (app)
+    {
+        Environment.ExitCode = await IdentityProvisioningCommand.RunAsync(app, args);
+    }
+    return;
+}
+
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors();

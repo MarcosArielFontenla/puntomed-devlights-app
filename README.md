@@ -223,6 +223,21 @@ dotnet ef database update --context DirectoryDbContext --project src/Modules/Dir
 
 Antes de aplicar, verificá que el entorno apunta a `puntomed_dev`. Una variable `ConnectionStrings__DefaultConnection` de la terminal tiene precedencia sobre user-secrets. Cada integrante aplica las migraciones en su base local. El TL coordina la aplicación explícita en demo después de revisar el PR.
 
+### Aprovisionamiento local de Identity
+
+Con `InitialIdentity` ya aplicada en `127.0.0.1:55432/puntomed_dev`, ejecutá desde `backend/`:
+
+```powershell
+dotnet run --project src/API --launch-profile http -- provision-identity
+dotnet run --project src/API --launch-profile http -- provision-identity --demo
+```
+
+El primer comando crea los roles faltantes `Patient`, `Professional` y `Admin`. El segundo también crea las cuentas ficticias solicitadas. El comando requiere `Development`, termina tras el aprovisionamiento y devuelve un código distinto de cero si hay un conflicto.
+
+Para `--demo`, abrí **Manage User Secrets** en el proyecto de la API y configurá al menos una de las secciones `IdentityProvisioning:Demo:Professional` o `IdentityProvisioning:Demo:Admin`, con `Email` y `Password` por cuenta. Usá un correo ficticio y una contraseña distinta de 15 a 128 caracteres por cuenta. Los espacios son válidos como parte de una frase. Configurá las contraseñas en User Secrets y mantenelas fuera de argumentos y archivos versionados.
+
+Una cuenta ya existente se conserva si tiene exactamente el rol esperado. Si tiene roles incompatibles, el lote se revierte. Los roles ajenos se informan y, si no interfieren con los nombres administrados ni con las cuentas configuradas, se conservan. El comando no crea perfiles profesionales ni aplica migraciones.
+
 ## Cómo trabajamos
 
 1. Revisar el Project y tomar el issue asignado por el TL; leer AGENTS.md y la documentación funcional.
