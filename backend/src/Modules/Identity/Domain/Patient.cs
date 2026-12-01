@@ -16,7 +16,7 @@ public sealed class Patient
         DisplayName = displayName.Trim();
     }
 
-    public Guid Id { get; }
-    public Guid UserId { get; }
-    public string DisplayName { get; }
+    public Guid Id { get; private set; }
+    public Guid UserId { get; private set; }
+    public string DisplayName { get; private set; }
 }

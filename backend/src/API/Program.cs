@@ -13,7 +13,7 @@ var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod()));
 
-builder.Services.AddIdentityModule();
+builder.Services.AddIdentityModule(builder.Configuration.GetConnectionString("DefaultConnection"));
 builder.Services.AddDirectoryModule();
 builder.Services.AddProfessionalsModule();
 builder.Services.AddSchedulingModule();
