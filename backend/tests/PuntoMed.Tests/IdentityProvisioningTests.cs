@@ -161,7 +161,7 @@ internal sealed class IsolatedIdentityPostgresFactAttribute : FactAttribute
     {
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(IdentityProvisioningTests.ConnectionVariable)))
         {
-            Skip = "Requiere PostgreSQL local aislado para aprovisionamiento.";
+            Skip = "Requires an isolated local PostgreSQL database for provisioning tests.";
         }
     }
 }

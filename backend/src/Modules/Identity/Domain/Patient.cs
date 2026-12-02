@@ -6,7 +6,7 @@ public sealed class Patient
     {
         if (userId == Guid.Empty)
         {
-            throw new ArgumentException("El identificador de usuario es obligatorio.", nameof(userId));
+            throw new ArgumentException("A user ID is required.", nameof(userId));
         }
 
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);

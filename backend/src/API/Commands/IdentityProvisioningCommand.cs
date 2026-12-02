@@ -14,13 +14,13 @@ internal static class IdentityProvisioningCommand
         var includeDemo = args is [Name, "--demo"];
         if (args is not [Name] && !includeDemo)
         {
-            Console.Error.WriteLine("Uso: provision-identity [--demo]");
+            Console.Error.WriteLine("Usage: provision-identity [--demo]");
             return 1;
         }
         if (!app.Environment.IsDevelopment() ||
             !IsPuntoMedLocal(app.Configuration.GetConnectionString("DefaultConnection")))
         {
-            Console.Error.WriteLine("El aprovisionamiento requiere Development y PostgreSQL local de PuntoMed.");
+            Console.Error.WriteLine("Provisioning requires the Development environment and PuntoMed's local PostgreSQL instance.");
             return 1;
         }
 
@@ -38,10 +38,10 @@ internal static class IdentityProvisioningCommand
             await using var scope = app.Services.CreateAsyncScope();
             var provisioner = scope.ServiceProvider.GetRequiredService<IdentityProvisioner>();
             var result = await provisioner.ProvisionAsync(demo);
-            Console.WriteLine($"Roles creados: {JsonSerializer.Serialize(result.RolesCreated)}");
-            Console.WriteLine($"Cuentas demo creadas: {JsonSerializer.Serialize(result.DemoAccountsCreated)}");
-            Console.WriteLine($"Cuentas demo conservadas: {JsonSerializer.Serialize(result.DemoAccountsPreserved)}");
-            Console.WriteLine($"Roles ajenos detectados: {JsonSerializer.Serialize(result.UnmanagedRoles)}");
+            Console.WriteLine($"Roles created: {JsonSerializer.Serialize(result.RolesCreated)}");
+            Console.WriteLine($"Demo accounts created: {JsonSerializer.Serialize(result.DemoAccountsCreated)}");
+            Console.WriteLine($"Demo accounts preserved: {JsonSerializer.Serialize(result.DemoAccountsPreserved)}");
+            Console.WriteLine($"Unmanaged roles detected: {JsonSerializer.Serialize(result.UnmanagedRoles)}");
             return 0;
         }
         catch (IdentityProvisioningException error)
@@ -52,7 +52,7 @@ internal static class IdentityProvisioningCommand
         catch (Exception error) when (error is NpgsqlException or DbUpdateException or TimeoutException
             or InvalidOperationException or FormatException or System.IO.IOException)
         {
-            Console.Error.WriteLine("No se pudo aprovisionar Identity. Revisá la configuración local y el estado de PostgreSQL antes de reintentar.");
+            Console.Error.WriteLine("Identity provisioning failed. Check the local configuration and PostgreSQL status before retrying.");
             return 1;
         }
     }

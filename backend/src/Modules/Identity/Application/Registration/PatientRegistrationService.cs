@@ -59,13 +59,13 @@ public sealed class PatientRegistrationService(
                     return Invalid("email", "Ingresá un correo electrónico válido.");
                 }
 
-                throw new InvalidOperationException("Identity no pudo crear la cuenta.");
+                throw new InvalidOperationException("Identity failed to create the account.");
             }
 
             var assignment = await users.AddToRoleAsync(user, IdentityRoles.Patient);
             if (!assignment.Succeeded)
             {
-                throw new InvalidOperationException("Identity no pudo asignar el rol de paciente.");
+                throw new InvalidOperationException("Identity failed to assign the Patient role.");
             }
 
             var patient = new Patient(user.Id, displayName);

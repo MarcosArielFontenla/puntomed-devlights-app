@@ -10,7 +10,7 @@ internal sealed class PasswordLengthValidator : IPasswordValidator<ApplicationUs
             ? IdentityResult.Failed(new IdentityError
             {
                 Code = "PasswordTooLong",
-                Description = "La contraseña admite hasta 128 caracteres.",
+                Description = "The password must be at most 128 characters long.",
             })
             : IdentityResult.Success);
 }

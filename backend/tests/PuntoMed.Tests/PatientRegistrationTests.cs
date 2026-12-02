@@ -189,7 +189,7 @@ public sealed class PatientRegistrationTests
             Assert.Equal(1, await context.Users.CountAsync());
             Assert.Equal(1, await context.Patients.CountAsync());
             Assert.Equal(1, await context.UserRoles.CountAsync());
-            Assert.DoesNotContain("Fallo interno simulado", await failure.Content.ReadAsStringAsync());
+            Assert.DoesNotContain("Simulated internal failure", await failure.Content.ReadAsStringAsync());
         }
 
         // Each request obtains its own scope. The interceptor waits for both before either insert.
@@ -265,7 +265,7 @@ public sealed class PatientRegistrationTests
                 (user?.Entity.Email == "rollback-profile@example.test" &&
                     context.ChangeTracker.Entries<Patient>().Any(entry => entry.State == EntityState.Added)))
             {
-                throw new InvalidOperationException("Fallo interno simulado");
+                throw new InvalidOperationException("Simulated internal failure");
             }
 
             if (context.ChangeTracker.Entries<ApplicationUser>().Any(entry =>
@@ -305,7 +305,7 @@ internal sealed class PatientRegistrationPostgresFactAttribute : FactAttribute
     {
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(PatientRegistrationTests.ConnectionVariable)))
         {
-            Skip = "Requiere PostgreSQL local aislado para registro.";
+            Skip = "Requires an isolated local PostgreSQL database for registration tests.";
         }
     }
 }

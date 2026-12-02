@@ -166,7 +166,7 @@ public sealed class IdentityPersistenceTests
         if (connection.Host != "127.0.0.1" || connection.Port == 55432 ||
             connection.Database != "puntomed_identity_persistence_test")
         {
-            throw new InvalidOperationException("Las pruebas requieren PostgreSQL local aislado para persistencia.");
+            throw new InvalidOperationException("Persistence tests require an isolated local PostgreSQL database.");
         }
 
         var options = new DbContextOptionsBuilder<IdentityDbContext>()
@@ -184,7 +184,7 @@ internal sealed class LocalIdentityPostgresFactAttribute : FactAttribute
     {
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(IdentityPersistenceTests.ConnectionVariable)))
         {
-            Skip = "Requiere la migración aplicada y una conexión explícita a PostgreSQL local.";
+            Skip = "Requires the migration to be applied and an explicit local PostgreSQL connection.";
         }
     }
 }

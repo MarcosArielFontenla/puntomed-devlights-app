@@ -21,7 +21,7 @@ public sealed class IdentityProvisioner(
         var appliedMigrations = await context.Database.GetAppliedMigrationsAsync();
         if (!appliedMigrations.Contains(InitialMigration, StringComparer.Ordinal))
         {
-            throw new IdentityProvisioningException("InitialIdentity debe estar aplicada antes de aprovisionar.");
+            throw new IdentityProvisioningException("Apply InitialIdentity before provisioning.");
         }
 
         // Managers and stores resolve the same scoped context and participate in this transaction.
@@ -34,7 +34,7 @@ public sealed class IdentityProvisioner(
                 (existing.NormalizedName == normalizedName || roles.NormalizeKey(existing.Name) == normalizedName) &&
                 (existing.Name != role || existing.NormalizedName != normalizedName)))
             {
-                throw new IdentityProvisioningException($"Existe un nombre de rol incompatible con {role}.");
+                throw new IdentityProvisioningException($"An existing role name conflicts with {role}.");
             }
         }
 
@@ -51,7 +51,7 @@ public sealed class IdentityProvisioner(
             var assignedRoles = await users.GetRolesAsync(existing);
             if (assignedRoles.Count != 1 || assignedRoles[0] != role)
             {
-                throw new IdentityProvisioningException($"La cuenta configurada para {role} tiene roles incompatibles.");
+                throw new IdentityProvisioningException($"The account configured for {role} has incompatible roles.");
             }
         }
 
@@ -64,22 +64,22 @@ public sealed class IdentityProvisioner(
             }
 
             EnsureSucceeded(await roles.CreateAsync(new IdentityRole<Guid>(role) { Id = Guid.NewGuid() }),
-                $"crear el rol {role}");
+                $"create the {role} role");
             createdRoles.Add(role);
         }
 
         foreach (var (role, account) in accountsToCreate)
         {
             var user = new ApplicationUser { Email = account.Email, UserName = account.Email };
-            EnsureSucceeded(await users.CreateAsync(user, account.Password!), $"crear la cuenta demo {role}");
-            EnsureSucceeded(await users.AddToRoleAsync(user, role), $"asignar el rol {role}");
+            EnsureSucceeded(await users.CreateAsync(user, account.Password!), $"create the {role} demo account");
+            EnsureSucceeded(await users.AddToRoleAsync(user, role), $"assign the {role} role");
         }
 
         await transaction.CommitAsync();
         return new IdentityProvisioningResult(createdRoles, accountsToCreate.Select(account => account.Role).ToArray(),
             accounts.Select(account => account.Role).Except(accountsToCreate.Select(account => account.Role)).ToArray(),
             existingRoles.Where(role => !ManagedRoles.Contains(role.Name, StringComparer.Ordinal))
-                .Select(role => role.Name ?? "(sin nombre)").ToArray());
+                .Select(role => role.Name ?? "(unnamed)").ToArray());
     }
 
     private (string Role, DemoAccountOptions Account)[] ValidateDemo(IdentityProvisioningOptions demo)
@@ -95,7 +95,7 @@ public sealed class IdentityProvisioner(
         }
         if (accounts.Count == 0)
         {
-            throw new IdentityProvisioningException("Configurá al menos una cuenta demo en User Secrets.");
+            throw new IdentityProvisioningException("Configure at least one demo account in User Secrets.");
         }
 
         var emails = new HashSet<string>(StringComparer.Ordinal);
@@ -104,11 +104,11 @@ public sealed class IdentityProvisioner(
             if (!MailAddress.TryCreate(account.Email, out var address) || address.Address != account.Email ||
                 account.Email.Length > 256 || string.IsNullOrWhiteSpace(account.Password))
             {
-                throw new IdentityProvisioningException($"Configuración demo incompleta o inválida para {role}.");
+                throw new IdentityProvisioningException($"The demo account configuration for {role} is incomplete or invalid.");
             }
             if (!emails.Add(users.NormalizeEmail(account.Email)!))
             {
-                throw new IdentityProvisioningException("Los correos de las cuentas demo deben ser distintos.");
+                throw new IdentityProvisioningException("Demo account email addresses must be distinct.");
             }
         }
 
@@ -120,7 +120,7 @@ public sealed class IdentityProvisioner(
         if (!result.Succeeded)
         {
             var codes = string.Join(", ", result.Errors.Select(error => error.Code));
-            throw new IdentityProvisioningException($"No se pudo {operation}. Códigos: {codes}.");
+            throw new IdentityProvisioningException($"Failed to {operation}. Error codes: {codes}.");
         }
     }
 }

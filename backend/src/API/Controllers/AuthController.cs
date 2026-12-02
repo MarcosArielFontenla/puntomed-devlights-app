@@ -32,11 +32,11 @@ public sealed class AuthController(PatientRegistrationService registration, ILog
                 return Problem(statusCode: StatusCodes.Status409Conflict, title: "El correo ya está registrado.",
                     extensions: new Dictionary<string, object?> { ["code"] = "email_already_registered" });
             case PatientRegistrationStatus.Unavailable:
-                logger.LogWarning("El registro público requiere el rol Patient aprovisionado.");
+                logger.LogWarning("Public registration requires the Patient role to be provisioned.");
                 return Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
                     title: "El registro no está disponible en este momento.");
             default:
-                throw new InvalidOperationException("Resultado de registro inesperado.");
+                throw new InvalidOperationException("Unexpected registration result.");
         }
     }
 }
