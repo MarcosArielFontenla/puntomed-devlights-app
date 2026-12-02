@@ -216,7 +216,10 @@
         "type": "Project"
       },
       "puntomed.modules.professionals": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "PuntoMed.Modules.Directory": "[1.0.0, )"
+        }
       },
       "puntomed.modules.scheduling": {
         "type": "Project"
