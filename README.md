@@ -238,6 +238,16 @@ Para `--demo`, abrí **Manage User Secrets** en el proyecto de la API y configur
 
 Una cuenta ya existente se conserva si tiene exactamente el rol esperado. Si tiene roles incompatibles, el lote se revierte. Los roles ajenos se informan y, si no interfieren con los nombres administrados ni con las cuentas configuradas, se conservan. El comando no crea perfiles profesionales ni aplica migraciones.
 
+### Registro público de pacientes
+
+`POST /api/auth/register` recibe un JSON con `displayName`, `email` y `password`. Requiere `InitialIdentity` aplicada y el rol `Patient` aprovisionado. Devuelve `201` con `userId` y `patientId`. El alta guarda la cuenta, su rol de paciente y el perfil en una sola transacción.
+
+El endpoint admite hasta 8 KiB y cinco solicitudes por minuto por IP, sin cola. El límite de frecuencia es en memoria y opera por instancia. Revisá la identificación de IP y los límites al desplegar detrás de un proxy. Configurá los proxies de confianza en el host antes de usar información reenviada. El endpoint usa la IP de la conexión y no lee directamente `X-Forwarded-For`.
+
+La respuesta `409` informa que el correo ya se registró y puede revelar la existencia de una cuenta. El MVP acepta ese riesgo para comunicar el duplicado. La respuesta no incluye el rol ni otros datos de la cuenta.
+
+El backend valida los nombres, el formato de correo y la política de 15 a 128 caracteres para contraseñas. La comprobación contra listas de contraseñas comunes o comprometidas queda como posible mejora futura, fuera del alcance del MVP y del issue #2.
+
 ## Cómo trabajamos
 
 1. Revisar el Project y tomar el issue asignado por el TL; leer AGENTS.md y la documentación funcional.

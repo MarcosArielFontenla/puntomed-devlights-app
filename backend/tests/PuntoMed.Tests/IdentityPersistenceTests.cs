@@ -163,9 +163,10 @@ public sealed class IdentityPersistenceTests
     private static IdentityDbContext CreateLocalContext()
     {
         var connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable(ConnectionVariable));
-        if (connection.Host != "127.0.0.1" || connection.Port != 55432 || connection.Database != "puntomed_dev")
+        if (connection.Host != "127.0.0.1" || connection.Port == 55432 ||
+            connection.Database != "puntomed_identity_persistence_test")
         {
-            throw new InvalidOperationException("Las pruebas requieren PostgreSQL local de PuntoMed.");
+            throw new InvalidOperationException("Las pruebas requieren PostgreSQL local aislado para persistencia.");
         }
 
         var options = new DbContextOptionsBuilder<IdentityDbContext>()

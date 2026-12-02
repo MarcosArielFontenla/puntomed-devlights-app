@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using PuntoMed.Modules.Identity.Application.Registration;
 using PuntoMed.Modules.Identity.Infrastructure.Persistence;
 using PuntoMed.Modules.Identity.Infrastructure.Provisioning;
 
@@ -18,6 +19,8 @@ public static class ModuleRegistration
         services.AddIdentityCore<ApplicationUser>(options =>
             {
                 options.User.RequireUniqueEmail = true;
+                // UserName stores the validated email, which can include characters such as apostrophes.
+                options.User.AllowedUserNameCharacters = string.Empty;
                 options.Password.RequiredLength = 15;
                 options.Password.RequireDigit = false;
                 options.Password.RequireLowercase = false;
@@ -28,6 +31,7 @@ public static class ModuleRegistration
             .AddEntityFrameworkStores<IdentityDbContext>()
             .AddPasswordValidator<PasswordLengthValidator>();
 
-        return services.AddScoped<IdentityProvisioner>();
+        return services.AddScoped<IdentityProvisioner>()
+            .AddScoped<PatientRegistrationService>();
     }
 }
