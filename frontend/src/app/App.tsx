@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from 'react-router'
 import { Home } from '../pages/Home'
 import { NotFound } from '../pages/NotFound'
+import { ProfessionalProfile } from '../pages/ProfessionalProfile'
 
 export function App() {
   return (
@@ -13,6 +14,7 @@ export function App() {
       <main className="container-width py-12 sm:py-20">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/profesionales/:id" element={<ProfessionalProfile />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
