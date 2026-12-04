@@ -3,7 +3,7 @@ import type { PublicProfessionalProfile } from './types'
 
 export { ApiError }
 
-export async function getProfessionalProfile(
+export async function fetchProfessionalProfile(
   id: string,
   signal?: AbortSignal,
 ): Promise<PublicProfessionalProfile | null> {

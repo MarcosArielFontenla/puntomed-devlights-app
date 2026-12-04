@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
-import { getProfessionalProfile } from './api'
+import { fetchProfessionalProfile } from './api'
 import { ProfessionalProfileDetails, ProfileStatusMessage } from './pages/ProfessionalProfile'
 import type { PublicProfessionalProfile } from './types'
 
@@ -24,40 +24,58 @@ const profile: PublicProfessionalProfile = {
   coverages: [{ id: 'coverage-1', name: 'Cobertura Demo' }],
 }
 
-it('muestra la ficha completa y sus coberturas', () => {
-  const html = renderToStaticMarkup(<ProfessionalProfileDetails profile={profile} />)
+const renderDetails = (data: PublicProfessionalProfile) =>
+  renderToStaticMarkup(
+    <MemoryRouter>
+      <ProfessionalProfileDetails profile={data} />
+    </MemoryRouter>,
+  )
+
+it('muestra los datos del contrato real, breadcrumb y enlace al establecimiento', () => {
+  const html = renderDetails(profile)
   expect(html).toContain('Dra. Ana Ejemplo')
   expect(html).toContain('Clínica médica')
   expect(html).toContain('Centro de Salud Demo')
   expect(html).toContain('Av. Siempre Viva 123')
   expect(html).toContain('Corrientes Capital, Corrientes')
   expect(html).toContain('ana@example.test')
+  expect(html).toContain('contacto@example.test')
   expect(html).toContain('Cobertura Demo')
-  expect(html).toContain('Ofrece atención particular.')
+  expect(html).toContain('Consulta particular')
+  expect(html).toContain('href="/profesionales"')
+  expect(html).toContain('href="/profesionales?esp=Cl%C3%ADnica%20m%C3%A9dica"')
+  expect(html).toContain('href="/centros/establishment-1"')
+  expect(html).toContain('Disponibilidad de turnos')
+  expect(html).toContain('aria-label="Ruta de navegación"')
+  expect(html).toContain('disabled=""')
 })
 
-it('explica la atención particular cuando no hay coberturas', () => {
-  const html = renderToStaticMarkup(
-    <ProfessionalProfileDetails profile={{ ...profile, coverages: [] }} />,
+it('muestra estados con main y mantiene el mensaje de atención particular sin coberturas', () => {
+  const detailHtml = renderDetails({ ...profile, coverages: [] })
+  expect(detailHtml).toContain('Consulta particular')
+
+  const loadingHtml = renderToStaticMarkup(
+    <MemoryRouter><ProfileStatusMessage status="loading" /></MemoryRouter>,
   )
-  expect(html).toContain('Ofrece atención particular.')
-  expect(html).toContain('No declara coberturas aceptadas; ofrece atención particular.')
+  const missingHtml = renderToStaticMarkup(
+    <MemoryRouter><ProfileStatusMessage status="not-found" /></MemoryRouter>,
+  )
+  const errorHtml = renderToStaticMarkup(
+    <MemoryRouter><ProfileStatusMessage status="error" /></MemoryRouter>,
+  )
+  expect(loadingHtml).toContain('<main')
+  expect(loadingHtml).toContain('Cargando ficha profesional…')
+  expect(missingHtml).toContain('No encontramos este profesional')
+  expect(missingHtml).toContain('href="/profesionales"')
+  expect(errorHtml).toContain('problema de conexión o del servidor')
 })
 
-it('muestra el estado de carga', () => {
-  const html = renderToStaticMarkup(<ProfileStatusMessage status="loading" />)
-  expect(html).toContain('Cargando ficha profesional…')
-})
-
-it('traduce un 404 de la API al estado de ficha no encontrada', async () => {
+it('consulta el perfil solicitado a la API y traduce el 404 a perfil ausente', async () => {
   const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 404 }))
   vi.stubGlobal('fetch', fetchMock)
 
-  const result = await getProfessionalProfile(profile.id)
+  const result = await fetchProfessionalProfile(profile.id)
   expect(result).toBeNull()
-
-  const html = renderToStaticMarkup(
-    <MemoryRouter><ProfileStatusMessage status="not-found" /></MemoryRouter>,
-  )
-  expect(html).toContain('No encontramos este profesional')
+  expect(fetchMock).toHaveBeenCalledOnce()
+  expect(String(fetchMock.mock.calls[0][0])).toContain(`/api/professionals/${profile.id}`)
 })
