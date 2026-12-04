@@ -45,3 +45,42 @@ export async function checkHealth(signal?: AbortSignal): Promise<void> {
   const body = await response.json()
   if (body?.status !== 'ok') throw new Error('Respuesta de health inesperada')
 }
+
+/** Error de la API con el status HTTP, para poder distinguir casos. */
+export class ApiError extends Error {
+  status?: number
+
+  constructor(message: string, status?: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+/**
+ * GET genérico que devuelve JSON.
+ * - 404 => devuelve null (el recurso no existe o está inactivo).
+ * - Otro fallo => lanza ApiError con un mensaje entendible para el usuario.
+ */
+export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T | null> {
+  let response: Response
+
+  try {
+    response = await fetch(`${baseUrl.replace(/\/$/, '')}${path}`, {
+      signal,
+      headers: { Accept: 'application/json' },
+    })
+  } catch (error) {
+    // Una cancelación (el usuario cambió de pantalla) no es un error para mostrar
+    if (signal?.aborted) throw error
+    throw new ApiError('No pudimos conectarnos con el servidor.')
+  }
+
+  if (response.status === 404) return null
+
+  if (!response.ok) {
+    throw new ApiError('El servidor respondió con un error. Intentá de nuevo.', response.status)
+  }
+
+  return (await response.json()) as T
+}
