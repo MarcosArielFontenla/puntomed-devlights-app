@@ -1,17 +1,8 @@
 @import "tailwindcss";
+@import "./design-tokens.css";
 
-:root {
-  font-family: Inter, "Segoe UI", sans-serif;
-  background: #f7faf8;
-  color: #183e39;
+
+:focus-visible {
+  outline: 3px solid #206fba;
+  outline-offset: 2px;
 }
-
-.container-width { width: min(calc(100% - 3rem), 64rem); margin-inline: auto; }
-.brand { font-size: 1.45rem; font-weight: 750; letter-spacing: -.055em; }
-h1 { font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.1; letter-spacing: -.05em; }
-.indicator { width: .7rem; height: .7rem; border-radius: 50%; background: #7b827f; }
-.indicator.connected { background: #148363; }
-.indicator.unavailable { background: #bc4933; }
-button { background: #124e48; color: white; padding: .55rem 1rem; border-radius: .4rem; cursor: pointer; }
-button:hover { background: #0e3935; }
-:focus-visible { outline: 3px solid #206fba; outline-offset: 4px; }

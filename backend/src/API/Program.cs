@@ -32,8 +32,9 @@ var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod()));
 
-builder.Services.AddIdentityModule(builder.Configuration.GetConnectionString("DefaultConnection"));
-builder.Services.AddDirectoryModule();
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+builder.Services.AddIdentityModule(connectionString);
+builder.Services.AddDirectoryModule(connectionString);
 builder.Services.AddProfessionalsModule();
 builder.Services.AddSchedulingModule();
 builder.Services.AddAppointmentsModule();
@@ -46,6 +47,12 @@ if (provisionIdentity)
         Environment.ExitCode = await IdentityProvisioningCommand.RunAsync(app, args);
     }
     return;
+}
+
+// Demo data is opt-in and requires the Directory migrations to have been applied.
+if (builder.Configuration.GetValue<bool>("Directory:SeedDemoData"))
+{
+    await app.Services.SeedDirectoryDemoDataAsync();
 }
 
 app.UseExceptionHandler();

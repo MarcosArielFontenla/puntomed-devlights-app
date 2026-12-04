@@ -233,7 +233,10 @@
         "type": "Project"
       },
       "puntomed.modules.directory": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.0, )"
+        }
       },
       "puntomed.modules.identity": {
         "type": "Project",
