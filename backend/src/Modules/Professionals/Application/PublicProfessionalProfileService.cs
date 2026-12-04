@@ -3,7 +3,7 @@ using PuntoMed.Modules.Directory.Application.Contracts;
 namespace PuntoMed.Modules.Professionals.Application;
 
 /// <summary>
-/// Consulta la ficha pública de un profesional publicado combinando los datos
+/// Consulta la ficha pública de un profesional activo y publicado combinando los datos
 /// del módulo Professionals con el catálogo provisto por Directory.
 /// </summary>
 public sealed class PublicProfessionalProfileService(
@@ -20,7 +20,7 @@ public sealed class PublicProfessionalProfileService(
         }
 
         var professional = await professionalStore.FindByIdAsync(id, cancellationToken);
-        if (professional is null || !professional.IsPublished)
+        if (professional is not { IsActive: true, IsPublished: true })
         {
             return null;
         }

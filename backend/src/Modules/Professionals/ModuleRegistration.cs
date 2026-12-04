@@ -26,6 +26,7 @@ public static class ModuleRegistration
 
         services.AddScoped<IProfessionalStore, EfProfessionalStore>();
         services.AddScoped<PublicProfessionalProfileService>();
+        services.AddScoped<ProfessionalsDemoDataSeeder>();
 
         return services;
     }
@@ -38,8 +39,7 @@ public static class ModuleRegistration
         CancellationToken ct = default)
     {
         using var scope = services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<ProfessionalsDbContext>();
-        var directoryDb = scope.ServiceProvider.GetRequiredService<PuntoMed.Modules.Directory.Infrastructure.DirectoryDbContext>();
-        await new ProfessionalsDemoDataSeeder(db, directoryDb).SeedAsync(ct);
+        var seeder = scope.ServiceProvider.GetRequiredService<ProfessionalsDemoDataSeeder>();
+        await seeder.SeedAsync(ct);
     }
 }

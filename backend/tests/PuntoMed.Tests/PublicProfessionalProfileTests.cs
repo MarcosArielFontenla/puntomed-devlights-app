@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -40,6 +41,7 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
                 Name = "Dra. Test Unit",
                 Contact = "unit@puntomed.test",
                 AcceptsPrivateCare = true,
+                IsActive = true,
                 IsPublished = true,
                 Coverages =
                 [
@@ -112,8 +114,12 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
         Assert.Equal(0, lookup.CallCount);
     }
 
-    [Fact]
-    public async Task GetByIdAsync_returns_null_when_professional_is_unpublished()
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task GetByIdAsync_returns_null_unless_professional_is_active_and_published(
+        bool isActive, bool isPublished)
     {
         var professionalId = Guid.NewGuid();
         var store = new InMemoryProfessionalStore(
@@ -127,7 +133,8 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
                 Name = "Dr. Oculto",
                 Contact = "oculto@puntomed.test",
                 AcceptsPrivateCare = false,
-                IsPublished = false,
+                IsActive = isActive,
+                IsPublished = isPublished,
                 Coverages = [],
             },
         ]);
@@ -206,14 +213,22 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
 
         Assert.False(root.TryGetProperty("userId", out _));
         Assert.False(root.TryGetProperty("isPublished", out _));
+        Assert.False(root.TryGetProperty("isActive", out _));
         Assert.Equal(1, fakeLookup.CallCount);
     }
 
-    [Fact]
-    public async Task Get_public_profile_endpoint_returns_404_problem_details_when_unpublished()
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Get_public_profile_endpoint_returns_404_for_hidden_profiles(bool isActive, bool isPublished)
     {
         var fakeLookup = new RecordingDirectoryLookup(_ => null);
-        using var customFactory = CreateFactory(CreateDefaultStore(), fakeLookup);
+        using var customFactory = CreateFactory(
+            new InMemoryProfessionalStore(
+            [
+                new Professional { Id = UnpublishedDoctorId, IsActive = isActive, IsPublished = isPublished },
+            ]),
+            fakeLookup);
         using var client = customFactory.CreateClient();
 
         using var response = await client.GetAsync($"/api/professionals/{UnpublishedDoctorId}");
@@ -266,11 +281,13 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
         var lookup = scope.ServiceProvider.GetRequiredService<IProfessionalDirectoryLookup>();
         var dbContext = scope.ServiceProvider.GetRequiredService<ProfessionalsDbContext>();
         var service = scope.ServiceProvider.GetRequiredService<PublicProfessionalProfileService>();
+        var seeder = scope.ServiceProvider.GetRequiredService<ProfessionalsDemoDataSeeder>();
 
         Assert.IsType<EfProfessionalStore>(store);
         Assert.NotNull(lookup);
         Assert.NotNull(dbContext);
         Assert.NotNull(service);
+        Assert.NotNull(seeder);
     }
 
     private WebApplicationFactory<Program> CreateFactory(
@@ -279,6 +296,8 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
         factory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
             {
+                services.AddAuthorization(options => options.FallbackPolicy =
+                    new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
                 services.RemoveAll<IProfessionalStore>();
                 services.AddScoped(_ => store);
                 services.RemoveAll<IProfessionalDirectoryLookup>();
@@ -302,18 +321,6 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
                 new(PublishedDoctorAId, Guid.NewGuid()),
                 new(PublishedDoctorAId, Guid.NewGuid()),
             ],
-        },
-        new Professional
-        {
-            Id = UnpublishedDoctorId,
-            UserId = Guid.NewGuid(),
-            SpecialtyId = Guid.NewGuid(),
-            EstablishmentId = Guid.NewGuid(),
-            Name = "Dr. Oculto",
-            Contact = "oculto@puntomed.test",
-            AcceptsPrivateCare = false,
-            IsPublished = false,
-            Coverages = [],
         },
     ]);
 

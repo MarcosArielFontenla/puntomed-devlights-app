@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using PuntoMed.Modules.Directory.Infrastructure;
+using PuntoMed.Modules.Directory.Application;
 using PuntoMed.Modules.Professionals.Domain;
 
 namespace PuntoMed.Modules.Professionals.Infrastructure;
@@ -10,13 +10,14 @@ namespace PuntoMed.Modules.Professionals.Infrastructure;
 /// </summary>
 public sealed class ProfessionalsDemoDataSeeder(
     ProfessionalsDbContext db,
-    DirectoryDbContext directoryDb)
+    IDirectoryService directory)
 {
     private sealed record DemoProfessionalSeed(
         string Name,
         string Contact,
         string SpecialtyName,
         string EstablishmentName,
+        (string Name, string Province) Locality,
         bool AcceptsPrivateCare,
         bool IsPublished,
         string[] CoverageNames);
@@ -28,6 +29,7 @@ public sealed class ProfessionalsDemoDataSeeder(
             "sofia.demo@puntomed.example",
             "Cardiología",
             "Clínica Demo Santa Lucía",
+            ("Corrientes", "Corrientes"),
             true,
             true,
             ["IOSCOR", "OSDE", "Swiss Medical"]),
@@ -36,6 +38,7 @@ public sealed class ProfessionalsDemoDataSeeder(
             "martin.ejemplo@puntomed.example",
             "Pediatría",
             "Centro Médico Demo Costanera",
+            ("Corrientes", "Corrientes"),
             true,
             true,
             ["IOSCOR", "PAMI"]),
@@ -44,6 +47,7 @@ public sealed class ProfessionalsDemoDataSeeder(
             "laura.borrador@puntomed.example",
             "Clínica médica",
             "Sanatorio Demo del Litoral",
+            ("Goya", "Corrientes"),
             false,
             false,
             ["OSDE"]),
@@ -51,17 +55,12 @@ public sealed class ProfessionalsDemoDataSeeder(
 
     public async Task SeedAsync(CancellationToken ct = default)
     {
-        var specialties = await directoryDb.Specialties
-            .AsNoTracking()
-            .ToDictionaryAsync(s => s.Name, s => s.Id, ct);
-
-        var establishments = await directoryDb.Establishments
-            .AsNoTracking()
-            .ToDictionaryAsync(e => e.Name, e => e.Id, ct);
-
-        var coverages = await directoryDb.Coverages
-            .AsNoTracking()
-            .ToDictionaryAsync(c => c.Name, c => c.Id, ct);
+        var specialties = (await directory.GetSpecialtiesAsync(ct))
+            .ToDictionary(s => s.Name, s => s.Id);
+        var establishments = (await directory.GetEstablishmentsAsync(ct))
+            .ToDictionary(e => (e.Name, e.LocalityName, e.Province), e => e.Id);
+        var coverages = (await directory.GetCoveragesAsync(ct))
+            .ToDictionary(c => c.Name, c => c.Id);
 
         var existingNames = (await db.Professionals
             .Select(p => p.Name)
@@ -76,7 +75,8 @@ public sealed class ProfessionalsDemoDataSeeder(
             }
 
             if (!specialties.TryGetValue(seed.SpecialtyName, out var specialtyId) ||
-                !establishments.TryGetValue(seed.EstablishmentName, out var establishmentId))
+                !establishments.TryGetValue(
+                    (seed.EstablishmentName, seed.Locality.Name, seed.Locality.Province), out var establishmentId))
             {
                 continue;
             }

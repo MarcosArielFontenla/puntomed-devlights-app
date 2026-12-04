@@ -18,6 +18,7 @@ public class ProfessionalConfiguration : IEntityTypeConfiguration<Professional>
         builder.Property(x => x.Contact).IsRequired().HasMaxLength(150);
         builder.Property(x => x.AcceptsPrivateCare).IsRequired();
         builder.Property(x => x.IsPublished).IsRequired();
+        builder.Property(x => x.IsActive).IsRequired();
 
         builder.HasMany(x => x.Coverages)
             .WithOne()
