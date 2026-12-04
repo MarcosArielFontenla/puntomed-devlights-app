@@ -14,12 +14,20 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod()));
 
 builder.Services.AddIdentityModule();
-builder.Services.AddDirectoryModule();
+builder.Services.AddDirectoryModule(builder.Configuration.GetConnectionString("DefaultConnection"));
 builder.Services.AddProfessionalsModule();
 builder.Services.AddSchedulingModule();
 builder.Services.AddAppointmentsModule();
 
 var app = builder.Build();
+
+// Carga de datos demo, solo si se pide explícitamente (por defecto está apagado).
+// Requiere haber aplicado antes la migración.
+if (builder.Configuration.GetValue<bool>("Directory:SeedDemoData"))
+{
+    await app.Services.SeedDirectoryDemoDataAsync();
+}
+
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors();
