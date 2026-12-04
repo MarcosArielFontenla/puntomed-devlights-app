@@ -5,7 +5,6 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -33,11 +32,12 @@ public sealed class PatientRegistrationTests
     public async Task Malformed_or_unexpected_JSON_returns_safe_validation_problem(string json)
     {
         using var logs = new CapturedLogs();
-        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(
+        using var factory = new FictionalJwtApiFactory().WithWebHostBuilder(
             builder => builder.ConfigureLogging(logging => logging.AddProvider(logs)));
         using var client = factory.CreateClient();
         using var response = await client.PostAsync(Path, new StringContent(json, Encoding.UTF8, "application/json"));
         using var problem = await AssertProblemAsync(response, HttpStatusCode.BadRequest, "errors");
+        Assert.Equal("Revisá los datos enviados.", problem.RootElement.GetProperty("title").GetString());
         Assert.DoesNotContain("secret-sentinel", await response.Content.ReadAsStringAsync());
         Assert.DoesNotContain(logs.Messages, message => message.Contains("secret-sentinel", StringComparison.Ordinal));
     }
@@ -51,7 +51,7 @@ public sealed class PatientRegistrationTests
     [InlineData("Ana", "ana\0@example.test", "email")]
     public async Task Invalid_fields_return_validation_problem(string name, string email, string field)
     {
-        await using var factory = new WebApplicationFactory<Program>();
+        await using var factory = new FictionalJwtApiFactory();
         using var client = factory.CreateClient();
         using var response = await RegisterAsync(client, email, name);
         using var json = await AssertProblemAsync(response, HttpStatusCode.BadRequest, "errors");
@@ -61,7 +61,7 @@ public sealed class PatientRegistrationTests
     [Fact]
     public async Task Name_and_email_lengths_are_checked_before_writing()
     {
-        await using var factory = new WebApplicationFactory<Program>();
+        await using var factory = new FictionalJwtApiFactory();
         using var client = factory.CreateClient();
         using var nameResponse = await RegisterAsync(client, "ana@example.test", new string('a', 101));
         using var emailResponse = await RegisterAsync(client, new string('a', 250) + "@example.test");
@@ -74,7 +74,7 @@ public sealed class PatientRegistrationTests
     [Fact]
     public async Task Rate_limit_ignores_client_forwarded_headers_and_returns_retry_after()
     {
-        await using var factory = new WebApplicationFactory<Program>();
+        await using var factory = new FictionalJwtApiFactory();
         using var client = factory.CreateClient();
         for (var attempt = 0; attempt < 6; attempt++)
         {
@@ -100,7 +100,7 @@ public sealed class PatientRegistrationTests
     [InlineData(false)]
     public async Task Body_limit_covers_requests_with_and_without_content_length(bool declareLength)
     {
-        await using var factory = new WebApplicationFactory<Program>();
+        await using var factory = new FictionalJwtApiFactory();
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Post, Path)
         {
@@ -124,7 +124,7 @@ public sealed class PatientRegistrationTests
         Assert.Equal("puntomed_patient_registration_test", connection.Database);
         using var logs = new CapturedLogs();
         var writes = new RegistrationWrites();
-        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        await using var factory = new FictionalJwtApiFactory().WithWebHostBuilder(builder =>
         {
             builder.ConfigureLogging(logging => logging.AddProvider(logs));
             builder.ConfigureTestServices(services => services.AddDbContext<IdentityDbContext>(options =>

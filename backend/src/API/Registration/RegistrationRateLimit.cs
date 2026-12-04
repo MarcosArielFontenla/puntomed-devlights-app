@@ -1,32 +1,21 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace PuntoMed.API.Registration;
 
 internal static class RegistrationRateLimit
 {
     internal const string Policy = "patient-registration";
+    internal const string LoginPolicy = "identity-login";
 
     internal static IServiceCollection AddRegistrationRateLimit(this IServiceCollection services)
     {
         return services.AddRateLimiter(options =>
         {
-            options.AddPolicy(Policy, context =>
-            {
-                var address = context.Connection.RemoteIpAddress;
-                if (address is { IsIPv4MappedToIPv6: true })
-                {
-                    address = address.MapToIPv4();
-                }
-
-                return RateLimitPartition.GetFixedWindowLimiter(address?.ToString() ?? "unknown", _ => new()
-                {
-                    PermitLimit = 5,
-                    Window = TimeSpan.FromMinutes(1),
-                    QueueLimit = 0,
-                });
-            });
+            options.AddPolicy(Policy, context => PerAddress(context, 5));
+            options.AddPolicy(LoginPolicy, context => PerAddress(context, 10));
 
             options.OnRejected = async (context, cancellationToken) =>
             {
@@ -39,9 +28,26 @@ internal static class RegistrationRateLimit
                 await response.WriteAsJsonAsync(new ProblemDetails
                 {
                     Status = response.StatusCode,
-                    Title = "Demasiadas solicitudes de registro. Intentá más tarde.",
+                    Title = context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName == LoginPolicy
+                        ? "Demasiados intentos de inicio de sesión. Intentá más tarde."
+                        : "Demasiadas solicitudes de registro. Intentá más tarde.",
                 }, options: null, contentType: "application/problem+json", cancellationToken);
             };
+        });
+    }
+
+    private static RateLimitPartition<string> PerAddress(HttpContext context, int permitLimit)
+    {
+        var address = context.Connection.RemoteIpAddress;
+        if (address is { IsIPv4MappedToIPv6: true })
+        {
+            address = address.MapToIPv4();
+        }
+        return RateLimitPartition.GetFixedWindowLimiter(address?.ToString() ?? "unknown", _ => new()
+        {
+            PermitLimit = permitLimit,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
         });
     }
 }

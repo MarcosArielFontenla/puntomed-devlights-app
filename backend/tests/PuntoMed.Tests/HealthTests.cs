@@ -1,12 +1,11 @@
 using System.Net;
 using System.Text.Json;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
 namespace PuntoMed.Tests;
 
-public sealed class HealthTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public sealed class HealthTests(FictionalJwtApiFactory factory)
+    : IClassFixture<FictionalJwtApiFactory>
 {
     [Fact]
     public async Task Health_returns_public_liveness_as_json()

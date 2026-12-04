@@ -133,6 +133,8 @@ Mientras el repositorio sea privado, cada integrante necesita acceso en GitHub p
 
 ### 2. Backend (terminal 1)
 
+Configurá primero [los User Secrets de JWT](#inicio-de-sesión-y-jwt). La API HTTP requiere esta configuración, incluso para arrancar y responder a /health sin PostgreSQL.
+
 ```bash
 cd backend
 dotnet restore PuntoMed.sln --locked-mode
@@ -225,6 +227,15 @@ Antes de aplicar, verificá que el entorno apunta a `puntomed_dev`. Una variable
 
 ### Aprovisionamiento local de Identity
 
+Desde `backend/`, verificá la conexión local antes de aplicar `InitialIdentity`. Si configuraste `ConnectionStrings__DefaultConnection` en la terminal, ese valor tiene precedencia sobre User Secrets.
+
+```powershell
+dotnet tool restore
+dotnet ef database update InitialIdentity --context IdentityDbContext --project src/Modules/Identity --startup-project src/API -- --environment Development
+```
+
+Identity usa el schema `identity` y su historial `identity.__EFMigrationsHistory`. La API no aplica migraciones al arrancar.
+
 Con `InitialIdentity` ya aplicada en `127.0.0.1:55432/puntomed_dev`, ejecutá desde `backend/`:
 
 ```powershell
@@ -247,6 +258,34 @@ El endpoint admite hasta 8 KiB y cinco solicitudes por minuto por IP, sin cola. 
 La respuesta `409` informa que el correo ya se registró y puede revelar la existencia de una cuenta. El MVP acepta ese riesgo para comunicar el duplicado. La respuesta no incluye el rol ni otros datos de la cuenta.
 
 El backend valida los nombres, el formato de correo y la política de 15 a 128 caracteres para contraseñas. La comprobación contra listas de contraseñas comunes o comprometidas queda como posible mejora futura, fuera del alcance del MVP y del issue #2.
+
+### Inicio de sesión y JWT
+
+Desde `backend/`, configurá los User Secrets de la API en Development. Los valores de emisor y audiencia del ejemplo son ficticios. Generá una clave distinta para tu entorno con al menos 32 bytes aleatorios y codificala en Base64. Por ejemplo, este bloque genera el valor en memoria sin imprimirlo ni escribir una clave literal en el historial de la terminal.
+
+```powershell
+$jwtBytes = New-Object byte[] 32
+$jwtRandom = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try { $jwtRandom.GetBytes($jwtBytes) } finally { $jwtRandom.Dispose() }
+$jwtKey = [Convert]::ToBase64String($jwtBytes)
+@{ "Jwt:Issuer" = "PuntoMed.Local"; "Jwt:Audience" = "PuntoMed.Api.Local"; "Jwt:SigningKey" = $jwtKey } |
+    ConvertTo-Json -Compress |
+    dotnet user-secrets set --project src/API/PuntoMed.API.csproj
+Remove-Variable jwtKey, jwtBytes, jwtRandom
+```
+
+En el host, las variables equivalentes son `Jwt__Issuer`, `Jwt__Audience` y `Jwt__SigningKey`. Usá valores distintos por entorno, con el emisor y la audiencia esperados por esa API. Mantené la clave en el almacén de secretos del host, fuera del repositorio y del frontend. El arranque HTTP falla si falta un valor o la clave no cumple el formato. Los comandos explícitos `provision-identity` y `provision-identity --demo` funcionan sin JWT.
+
+| Endpoint | Solicitud | Respuesta |
+| --- | --- | --- |
+| `POST /api/auth/login` | JSON con `email` y `password` | `200` con `accessToken`, `tokenType` (`Bearer`) y `expiresAtUtc` |
+| `GET /api/auth/me` | Encabezado `Authorization: Bearer <token>` | `200` con `userId`, `role` y `patientId` (nulo para Professional y Admin) |
+
+Login responde `400` ante entradas inválidas, `401` con un mensaje genérico ante credenciales rechazadas, `413` si el cuerpo supera 8 KiB y `429` con `Retry-After` cuando corresponde. `/api/auth/me` admite los tres roles y responde `401` ante una sesión ausente o inválida. Las pruebas de integración verifican `403` para un rol sin permiso mediante rutas exclusivas de pruebas. Su verificación en una ruta de producto queda para el primer recurso con permisos específicos.
+
+El token vence tras 15 minutos, con una tolerancia de reloj de hasta 30 segundos. La API verifica el estado y rol actuales en cada solicitud protegida. Un token aún vigente puede volver a ser válido si se reactiva la cuenta o se restaura su rol anterior. En este MVP el token no se renueva y el cierre de sesión del cliente no revoca el token en el servidor.
+
+El inicio de sesión admite diez solicitudes por minuto por IP, con un contador separado del registro. Identity bloquea el acceso por cinco minutos tras cinco fallos consecutivos de contraseña en una cuenta habilitada. Las respuestas genéricas y la verificación con un hash ficticio reducen las señales de enumeración, aunque los tiempos pueden diferir por consultas o escrituras. El límite por IP opera por instancia. Los valores finales de emisor y audiencia, la generación y rotación de claves, los proxies de confianza y un eventual límite distribuido requieren coordinación antes del despliegue.
 
 ## Cómo trabajamos
 

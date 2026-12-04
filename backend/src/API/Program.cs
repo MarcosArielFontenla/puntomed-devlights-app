@@ -6,8 +6,11 @@ using PuntoMed.Modules.Appointments;
 using PuntoMed.API.Commands;
 using PuntoMed.API.Controllers;
 using PuntoMed.API.Registration;
+using PuntoMed.API.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Diagnostics;
 
 var provisionIdentity = args.FirstOrDefault() == IdentityProvisioningCommand.Name;
 var builder = WebApplication.CreateBuilder(provisionIdentity ? [] : args);
@@ -20,12 +23,23 @@ builder.Services.PostConfigure<ApiBehaviorOptions>(options =>
         descriptor.ControllerTypeInfo.AsType() == typeof(AuthController)
             ? new BadRequestObjectResult(new ValidationProblemDetails(new Dictionary<string, string[]>
             {
-                ["body"] = ["Enviá un JSON válido con displayName, email y password únicamente."],
-            }) { Status = StatusCodes.Status400BadRequest }) { ContentTypes = { "application/problem+json" } }
+                ["body"] = [descriptor.MethodInfo.Name == nameof(AuthController.Login)
+                    ? "Enviá un JSON válido con email y password únicamente."
+                    : "Enviá un JSON válido con displayName, email y password únicamente."],
+            }) { Status = StatusCodes.Status400BadRequest, Title = AuthController.InvalidInputTitle }) { ContentTypes = { "application/problem+json" } }
             : defaultResponse(context);
 });
 builder.Services.AddOpenApi();
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+{
+    if (context.ProblemDetails.Status == StatusCodes.Status500InternalServerError &&
+        (IdentityAuthentication.IsSessionPath(context.HttpContext.Request.Path) ||
+            (context.HttpContext.Features.Get<IExceptionHandlerFeature>()?.Endpoint ??
+                context.HttpContext.GetEndpoint())?.Metadata.GetMetadata<IAuthorizeData>() is not null))
+    {
+        context.ProblemDetails.Title = "No pudimos completar la solicitud.";
+    }
+});
 builder.Services.AddRegistrationRateLimit();
 
 var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -38,6 +52,10 @@ builder.Services.AddDirectoryModule(connectionString);
 builder.Services.AddProfessionalsModule();
 builder.Services.AddSchedulingModule();
 builder.Services.AddAppointmentsModule();
+if (!provisionIdentity)
+{
+    builder.Services.AddIdentityAuthentication();
+}
 
 var app = builder.Build();
 if (provisionIdentity)
@@ -49,6 +67,8 @@ if (provisionIdentity)
     return;
 }
 
+_ = app.Services.GetRequiredService<JwtSettings>();
+
 // Demo data is opt-in and requires the Directory migrations to have been applied.
 if (builder.Configuration.GetValue<bool>("Directory:SeedDemoData"))
 {
@@ -59,7 +79,21 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseRouting();
 app.UseCors();
+app.Use(async (context, next) =>
+{
+    if (IdentityAuthentication.IsSessionPath(context.Request.Path))
+    {
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Task.CompletedTask;
+        });
+    }
+    await next(context);
+});
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

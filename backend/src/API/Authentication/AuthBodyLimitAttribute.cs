@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
-namespace PuntoMed.API.Registration;
+namespace PuntoMed.API.Authentication;
 
-internal sealed class RegistrationBodyLimitAttribute : Attribute, IAsyncResourceFilter
+internal sealed class AuthBodyLimitAttribute : Attribute, IAsyncResourceFilter
 {
     private const int MaxBodyBytes = 8 * 1024;
 
@@ -16,7 +16,7 @@ internal sealed class RegistrationBodyLimitAttribute : Attribute, IAsyncResource
             return;
         }
 
-        // Requests without Content-Length still have a bound before JSON deserialization.
+        // Las solicitudes sin Content-Length también tienen un límite antes de deserializar el JSON.
         if (request.ContentLength is null)
         {
             request.EnableBuffering();
