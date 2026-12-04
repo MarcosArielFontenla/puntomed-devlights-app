@@ -19,7 +19,9 @@ Cada integrante trabaja en funcionalidades completas de frontend y backend, medi
 
 ## Estado de desarrollo
 
-**Foundation implementada.** La página inicial consulta la API y muestra si está conectada. La solución incluye cinco módulos registrados, pruebas de la conexión y un workflow de CI. El directorio público, la autenticación y las reservas forman parte del backlog.
+**Foundation implementada.** La página inicial consulta la API y muestra su estado. La solución incluye cinco módulos registrados, pruebas de conexión y un workflow de CI.
+
+**Identity implementada en esta rama (issue #2).** Incluye registro público de pacientes, inicio y cierre de sesión, roles y autenticación JWT. La integración a `master` queda pendiente de revisión. El directorio público tiene su propio alcance. Los perfiles profesionales, la disponibilidad y la gestión de turnos corresponden a otros issues.
 
 ### Alcance del MVP
 
@@ -357,12 +359,26 @@ Feature freeze: 11/12. No agregar funcionalidades después; priorizar estabilida
 - Railway usa `backend/` como contexto del Dockerfile y `/health` para liveness. El contenedor escucha en `PORT` (8080 por defecto). Configurar `Cors__AllowedOrigins__0` con el origen HTTPS público del frontend, sin barra final. Para otro origen usar el índice 1.
 - Neon: conexión PostgreSQL desde la API únicamente. Entornos separados y migraciones controladas por el TL.
 
-Para probar el contenedor localmente, ejecutar desde la raíz y abrir [el health del contenedor](http://localhost:8080/health).
+Para probar el contenedor localmente, creá en la raíz un archivo ignorado por Git llamado `.env.identity-docker.local`. El contenedor necesita `Jwt__Issuer`, `Jwt__Audience` y `Jwt__SigningKey` incluso para responder a `/health`. Usá un archivo local con acceso restringido y una clave descartable de al menos 32 bytes aleatorios codificados en Base64. Los valores de emisor y audiencia del ejemplo son ficticios. Este bloque de PowerShell crea el archivo sin mostrar la clave ni escribirla literalmente en el historial. Si ya existe, revisá su configuración en privado.
 
-```bash
-docker build -t puntomed-api:foundation backend
-docker run --rm -p 127.0.0.1:8080:8080 puntomed-api:foundation
+```powershell
+$jwtEnvFile = '.env.identity-docker.local'
+if (-not (Test-Path -LiteralPath $jwtEnvFile)) {
+    $jwtBytes = New-Object byte[] 32
+    $jwtRandom = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $jwtRandom.GetBytes($jwtBytes) } finally { $jwtRandom.Dispose() }
+    @(
+        'Jwt__Issuer=PuntoMed.Docker.Local'
+        'Jwt__Audience=PuntoMed.Api.Docker.Local'
+        ('Jwt__SigningKey=' + [Convert]::ToBase64String($jwtBytes))
+    ) | Set-Content -LiteralPath $jwtEnvFile -Encoding Ascii
+    Remove-Variable jwtBytes, jwtRandom
+}
+docker build -t puntomed-api:local backend
+docker run --rm --env-file .env.identity-docker.local -p 127.0.0.1:8080:8080 puntomed-api:local
 ```
+
+Abrí [el health del contenedor](http://localhost:8080/health). Con las claves JWT válidas y la carga de datos demo de Directory desactivada, la prueba de health funciona sin conexión a PostgreSQL.
 
 La publicación y la configuración de los entornos quedan a cargo del TL.
 
