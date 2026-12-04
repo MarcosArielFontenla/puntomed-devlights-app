@@ -1,8 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
-import { ApiError, getProfessionalProfile, type PublicProfessionalProfile } from './api'
-import { ProfessionalProfileDetails, ProfileStatusMessage } from '../pages/ProfessionalProfile'
+import { getProfessionalProfile } from './api'
+import { ProfessionalProfileDetails, ProfileStatusMessage } from './pages/ProfessionalProfile'
+import type { PublicProfessionalProfile } from './types'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -52,9 +53,9 @@ it('traduce un 404 de la API al estado de ficha no encontrada', async () => {
   const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 404 }))
   vi.stubGlobal('fetch', fetchMock)
 
-  const error = await getProfessionalProfile(profile.id).catch(value => value)
-  expect(error).toBeInstanceOf(ApiError)
-  expect(error.status).toBe(404)
+  const result = await getProfessionalProfile(profile.id)
+  expect(result).toBeNull()
+
   const html = renderToStaticMarkup(
     <MemoryRouter><ProfileStatusMessage status="not-found" /></MemoryRouter>,
   )

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ApiError, getProfessionalProfile, type PublicProfessionalProfile } from '../lib/api'
+import { getProfessionalProfile } from '../api'
+import type { PublicProfessionalProfile } from '../types'
 
 export type ProfileStatus = 'loading' | 'not-found' | 'error'
 
@@ -78,14 +79,20 @@ export function ProfessionalProfile() {
     setStatus('loading')
 
     getProfessionalProfile(id, controller.signal).then(
-      result => {
-        if (!controller.signal.aborted) {
-          setProfile(result)
-          setStatus('loading')
+      (result: PublicProfessionalProfile | null) => {
+        if (controller.signal.aborted) return
+
+        if (!result) {
+          setStatus('not-found')
+          return
         }
+
+        setProfile(result)
       },
-      error => {
-        if (!controller.signal.aborted) setStatus(error instanceof ApiError && error.status === 404 ? 'not-found' : 'error')
+      (error: unknown) => {
+        if (controller.signal.aborted) return
+        if (error instanceof DOMException && error.name === 'AbortError') return
+        setStatus('error')
       },
     )
 
