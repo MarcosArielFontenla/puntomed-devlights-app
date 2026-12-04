@@ -234,7 +234,11 @@
         "type": "Project"
       },
       "puntomed.modules.professionals": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.0, )",
+          "PuntoMed.Modules.Directory": "[1.0.0, )"
+        }
       },
       "puntomed.modules.scheduling": {
         "type": "Project"
