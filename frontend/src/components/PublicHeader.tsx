@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router'
+import { roleNavigation } from '../features/identity/api'
+import { useSession } from '../features/identity/SessionContext'
 
 // Opciones de navegación. `end` evita que "Inicio" figure activo en todas las rutas.
 const NAV_ITEMS = [
@@ -23,14 +25,23 @@ const mobileLink = ({ isActive }: { isActive: boolean }) =>
   }`
 
 export function PublicHeader() {
+  const homeLink = useRef<HTMLAnchorElement>(null)
+  const menuToggle = useRef<HTMLButtonElement>(null)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const closeMenu = () => setMobileMenuOpen(false)
+  const { session, user } = useSession()
+  const role = user && roleNavigation[user.role]
+  const logout = (focusTarget: HTMLElement | null) => {
+    session.logout()
+    closeMenu()
+    focusTarget?.focus()
+  }
 
   return (
     <header className="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant">
       <div className="max-w-[1280px] mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
         {/* Logo */}
-        <Link to="/" onClick={closeMenu} className="flex items-center gap-gutter-sm shrink-0">
+        <Link ref={homeLink} to="/" onClick={closeMenu} className="flex items-center gap-gutter-sm shrink-0">
           <span className="w-9 h-9 rounded bg-light-primary flex items-center justify-center text-light-on-primary">
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               medical_services
@@ -42,7 +53,7 @@ export function PublicHeader() {
         </Link>
 
         {/* Navegación de escritorio */}
-        <nav aria-label="Navegación principal" className="hidden md:flex items-center gap-gutter-lg">
+        <nav aria-label="Navegación principal" className="hidden lg:flex items-center gap-gutter-lg">
           {NAV_ITEMS.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className={desktopLink}>
               {item.label}
@@ -50,27 +61,39 @@ export function PublicHeader() {
           ))}
         </nav>
 
-        {/* Acceso (la autenticación se conecta en otra issue) */}
+        {/* Acceso a la cuenta */}
         <div className="flex items-center gap-gutter-sm shrink-0">
-          <Link
-            to="/ingresar"
-            className="hidden sm:inline-flex px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-label text-label-lg hover:bg-soft-blue transition-colors duration-state-change"
-          >
-            Ingresar
-          </Link>
-          <Link
-            to="/registro"
-            className="inline-flex px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change"
-          >
-            Crear cuenta
-          </Link>
+          {role ? (
+            <div className="hidden lg:flex items-center gap-3 font-label text-label-lg">
+              <Link className="text-light-secondary hover:underline" to={role.destination}>{role.label}</Link>
+              <button type="button" onClick={() => logout(homeLink.current)} className="px-3 py-2 rounded border border-light-outline-variant text-light-primary hover:bg-soft-blue cursor-pointer">
+                Cerrar sesión
+              </button>
+            </div>
+          ) : (
+            <>
+              <Link
+                to="/ingresar"
+                className="hidden sm:inline-flex px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-label text-label-lg hover:bg-soft-blue transition-colors duration-state-change"
+              >
+                Ingresar
+              </Link>
+              <Link
+                to="/registro"
+                className="inline-flex px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change"
+              >
+                Crear cuenta
+              </Link>
+            </>
+          )}
 
           <button
             type="button"
+            ref={menuToggle}
             onClick={() => setMobileMenuOpen((open) => !open)}
             aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={mobileMenuOpen}
-            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant text-light-primary hover:bg-soft-blue cursor-pointer"
+            className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant text-light-primary hover:bg-soft-blue cursor-pointer"
           >
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
               {mobileMenuOpen ? 'close' : 'menu'}
@@ -83,7 +106,7 @@ export function PublicHeader() {
       {mobileMenuOpen && (
         <nav
           aria-label="Navegación móvil"
-          className="md:hidden border-t border-light-outline-variant bg-light-surface-container-lowest px-page-margin py-3 flex flex-col gap-1"
+          className="lg:hidden border-t border-light-outline-variant bg-light-surface-container-lowest px-page-margin py-3 flex flex-col gap-1"
         >
           {NAV_ITEMS.map((item) => (
             <NavLink
@@ -96,9 +119,16 @@ export function PublicHeader() {
               {item.label}
             </NavLink>
           ))}
-          <NavLink to="/ingresar" onClick={closeMenu} className={mobileLink}>
-            Ingresar
-          </NavLink>
+          {role ? (
+            <>
+              <Link to={role.destination} onClick={closeMenu} className="px-3 py-2.5 rounded font-label text-label-lg text-light-secondary hover:bg-soft-blue">{role.label}</Link>
+              <button type="button" onClick={() => logout(menuToggle.current)} className="px-3 py-2.5 rounded text-left font-label text-label-lg text-light-on-surface hover:bg-soft-blue">
+                Cerrar sesión
+              </button>
+            </>
+          ) : (
+            <NavLink to="/ingresar" onClick={closeMenu} className={mobileLink}>Ingresar</NavLink>
+          )}
         </nav>
       )}
     </header>

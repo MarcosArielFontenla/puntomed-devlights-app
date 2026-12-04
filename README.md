@@ -287,6 +287,12 @@ El token vence tras 15 minutos, con una tolerancia de reloj de hasta 30 segundos
 
 El inicio de sesión admite diez solicitudes por minuto por IP, con un contador separado del registro. Identity bloquea el acceso por cinco minutos tras cinco fallos consecutivos de contraseña en una cuenta habilitada. Las respuestas genéricas y la verificación con un hash ficticio reducen las señales de enumeración, aunque los tiempos pueden diferir por consultas o escrituras. El límite por IP opera por instancia. Los valores finales de emisor y audiencia, la generación y rotación de claves, los proxies de confianza y un eventual límite distribuido requieren coordinación antes del despliegue.
 
+### Sesión en React
+
+El formulario de `/registro` crea una cuenta de paciente y redirige a `/ingresar`. El inicio de sesión consulta `/api/auth/me` antes de navegar. El destino temporal de Patient es `/centros` y el de Professional y Admin es `/`.
+
+La sesión se conserva en memoria durante la navegación. Al recargar, cerrar sesión, vencer el token o recibir un `401` de una solicitud autenticada, hay que volver a ingresar. El cliente conserva la sesión ante un `403` y devuelve un error de permisos a la pantalla que hizo la consulta. Su verificación visual queda para una pantalla con permisos específicos. El directorio público funciona sin el token. Ante un `429`, el formulario respeta `Retry-After` cuando el navegador puede leerlo y espera un minuto cuando falta o CORS lo oculta.
+
 ## Cómo trabajamos
 
 1. Revisar el Project y tomar el issue asignado por el TL; leer AGENTS.md y la documentación funcional.

@@ -1,0 +1,58 @@
+import { getCurrentUser, IdentityError, login, type Credentials, type CurrentUser } from './api'
+
+export function createSession() {
+  let active: { token: string; expiresAt: number; user: CurrentUser } | null = null
+  let lifetime = new AbortController()
+  let expiry: ReturnType<typeof setTimeout> | undefined
+  const listeners = new Set<() => void>()
+  const publish = () => listeners.forEach((listener) => listener())
+
+  function logout() {
+    lifetime.abort()
+    lifetime = new AbortController()
+    clearTimeout(expiry)
+    active = null
+    publish()
+  }
+
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
+    current: () => active?.user ?? null,
+    logout,
+    async signIn(credentials: Credentials, pageSignal: AbortSignal) {
+      logout()
+      const signal = AbortSignal.any([lifetime.signal, pageSignal])
+      const grant = await login(credentials, signal)
+      signal.throwIfAborted()
+      const user = await getCurrentUser(grant.token, signal)
+      signal.throwIfAborted()
+      const remaining = grant.expiresAt - Date.now()
+      if (remaining <= 0) throw new IdentityError('Tu sesión terminó. Volvé a ingresar.', 401)
+      active = { ...grant, user }
+      expiry = setTimeout(logout, remaining)
+      publish()
+      return user
+    },
+    async verify() {
+      const session = active
+      if (!session || session.expiresAt <= Date.now()) {
+        logout()
+        throw new IdentityError('Tu sesión terminó. Volvé a ingresar.', 401)
+      }
+      const signal = lifetime.signal
+      try {
+        const user = await getCurrentUser(session.token, signal)
+        signal.throwIfAborted()
+        active = { ...session, user }
+        publish()
+        return user
+      } catch (error) {
+        if (!signal.aborted && error instanceof IdentityError && error.status === 401) logout()
+        throw error
+      }
+    },
+  }
+}

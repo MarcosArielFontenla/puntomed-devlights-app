@@ -1,0 +1,189 @@
+// @vitest-environment jsdom
+
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { App } from '../../app/App'
+
+let container: HTMLDivElement
+let root: Root
+let fetchApi: ReturnType<typeof vi.fn>
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.stubGlobal('scrollTo', vi.fn())
+  fetchApi = vi.fn()
+  vi.stubGlobal('fetch', fetchApi)
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+})
+
+afterEach(async () => {
+  await act(async () => root.unmount())
+  container.remove()
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
+const render = (path: string) => act(async () => {
+  root.render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+})
+
+function input(name: string, value?: string) {
+  const element = container.querySelector<HTMLInputElement>(`input[name="${name}"]`)!
+  if (value !== undefined) element.value = value
+  return element
+}
+
+const submit = () => act(async () => {
+  container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+})
+
+function fillRegistration() {
+  input('displayName', '  Ana Méndez ')
+  input('email', 'ana@example.test')
+  input('password', ' contraseña ficticia ')
+}
+
+describe('Identity forms and navigation', () => {
+  it('labels registration inputs and associates validation errors', async () => {
+    await render('/registro')
+    expect(container.querySelector('h1')?.textContent).toBe('Crear cuenta de paciente')
+    expect(input('displayName').labels?.[0].textContent).toBe('Nombre')
+    expect(input('email').labels?.[0].textContent).toBe('Correo electrónico')
+    expect(input('password').labels?.[0].textContent).toBe('Contraseña')
+    expect(input('password').getAttribute('autocomplete')).toBe('new-password')
+    await submit()
+    expect(fetchApi).not.toHaveBeenCalled()
+    expect(input('email').getAttribute('aria-invalid')).toBe('true')
+    expect(input('email').getAttribute('aria-describedby')).toBe('email-error')
+    expect(document.activeElement?.getAttribute('role')).toBe('alert')
+  })
+
+  it('registers only allowed fields and navigates to login without authenticating', async () => {
+    fetchApi.mockResolvedValueOnce(new Response(null, { status: 201 }))
+    await render('/registro')
+    fillRegistration()
+    await submit()
+    expect(fetchApi).toHaveBeenCalledTimes(1)
+    expect(fetchApi.mock.calls[0][0]).toMatch(/\/api\/auth\/register$/)
+    expect(JSON.parse(fetchApi.mock.calls[0][1].body)).toEqual({
+      displayName: 'Ana Méndez', email: 'ana@example.test', password: ' contraseña ficticia ',
+    })
+    expect(container.querySelector('h1')?.textContent).toBe('Ingresar')
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('Tu cuenta se creó. Ya podés ingresar.')
+  })
+
+  it('suppresses duplicate registration while the request is pending', async () => {
+    let complete!: (response: Response) => void
+    fetchApi.mockImplementationOnce(() => new Promise<Response>((resolve) => { complete = resolve }))
+    await render('/registro')
+    fillRegistration()
+    await submit()
+    await submit()
+    expect(fetchApi).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('form')?.getAttribute('aria-busy')).toBe('true')
+    await act(async () => { complete(new Response(null, { status: 201 })) })
+    expect(container.querySelector('h1')?.textContent).toBe('Ingresar')
+  })
+
+  it.each([400, 409, 413, 429, 503])('shows safe registration feedback for %i', async (status) => {
+    fetchApi.mockResolvedValueOnce(Response.json(
+      { errors: { email: ['secret payload'] } },
+      { status, headers: { 'Retry-After': '30' } },
+    ))
+    await render('/registro')
+    fillRegistration()
+    await submit()
+    expect(container.querySelector('[role="alert"]')?.textContent).toBeTruthy()
+    expect(container.textContent).not.toContain('secret payload')
+    expect(input('email').getAttribute('aria-invalid')).toBe([400, 409].includes(status) ? 'true' : null)
+    if (status === 429) {
+      await submit()
+      expect(fetchApi).toHaveBeenCalledTimes(1)
+      expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true)
+    }
+  })
+
+  it.each([
+    ['0', 0],
+    ['Wed, 01 Jan 2025 00:00:00 GMT', 0],
+    ['1', 1000],
+    ['Fri, 03 Jan 2025 00:00:01 GMT', 1000],
+    [null, 60000],
+    ['invalid', 60000],
+  ] as const)('handles Retry-After %s with a %i ms wait', async (retryAfter, waitMs) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    vi.setSystemTime(new Date('2025-01-03T00:00:00Z'))
+    fetchApi.mockResolvedValueOnce(new Response(null, {
+      status: 429,
+      headers: retryAfter === null ? {} : { 'Retry-After': retryAfter },
+    }))
+    await render('/ingresar')
+    input('email', 'ana@example.test')
+    input('password', 'incorrecta')
+    await submit()
+    const button = container.querySelector<HTMLButtonElement>('button[type="submit"]')!
+    if (waitMs > 0) {
+      await act(async () => { vi.advanceTimersByTime(waitMs - 1) })
+      expect(button.disabled).toBe(true)
+      await submit()
+      expect(fetchApi).toHaveBeenCalledTimes(1)
+      await act(async () => { vi.advanceTimersByTime(1) })
+    }
+    expect(button.disabled).toBe(false)
+  })
+
+  it.each([400, 401, 413, 429, 503, 0])('shows safe login feedback for %i', async (status) => {
+    if (status) fetchApi.mockResolvedValueOnce(Response.json({ title: 'private diagnostic' }, { status }))
+    else fetchApi.mockRejectedValueOnce(new Error('private diagnostic'))
+    if (status !== 429) {
+      fetchApi.mockResolvedValueOnce(new Response(null, { status: 401 }))
+    }
+    await render('/ingresar')
+    input('email', 'ana@example.test')
+    input('password', 'incorrecta')
+    await submit()
+    const alert = container.querySelector('[role="alert"]')?.textContent
+    expect(alert).toBeTruthy()
+    expect(alert).not.toContain('private diagnostic')
+    if (status !== 429) {
+      const button = container.querySelector<HTMLButtonElement>('button[type="submit"]')!
+      expect(button.disabled).toBe(false)
+      await submit()
+      expect(fetchApi).toHaveBeenCalledTimes(2)
+    }
+    if (status === 401) expect(alert).toBe('El correo o la contraseña no son válidos.')
+  })
+
+  it.each([
+    ['Patient', 'Paciente', '/centros'],
+    ['Professional', 'Profesional', '/'],
+    ['Admin', 'Administración', '/'],
+  ])('uses the %s destination and exposes logout in desktop and mobile navigation', async (role, label, destination) => {
+    fetchApi.mockResolvedValueOnce(Response.json({
+      tokenType: 'Bearer', accessToken: 'fictional-token', expiresAtUtc: new Date(Date.now() + 60000).toISOString(),
+    })).mockResolvedValueOnce(Response.json({ userId: 'user', role, patientId: role === 'Patient' ? 'patient' : null }))
+      .mockImplementation(async (url: string) => Response.json(url.endsWith('/health') ? { status: 'ok' } : []))
+    await render('/ingresar')
+    input('email', 'ana@example.test')
+    input('password', 'contraseña')
+    await submit()
+    const desktop = [...container.querySelectorAll('header a')].find((link) => link.textContent === label)
+    expect(desktop?.getAttribute('href')).toBe(destination)
+    expect(input('password')).toBeNull()
+    const toggle = container.querySelector<HTMLButtonElement>('button[aria-label="Abrir menú"]')!
+    await act(async () => toggle.click())
+    const menu = container.querySelector('nav[aria-label="Navegación móvil"]')!
+    const mobileLogout = [...menu.querySelectorAll('button')].find((button) => button.textContent?.includes('Cerrar sesión'))
+    expect([...menu.querySelectorAll('a')].find((link) => link.textContent === label)?.getAttribute('href')).toBe(destination)
+    expect(mobileLogout).toBeDefined()
+    mobileLogout!.focus()
+    await act(async () => mobileLogout!.click())
+    expect(document.activeElement).toBe(toggle)
+    expect(container.querySelector('a[href="/ingresar"]')).not.toBeNull()
+    expect(container.querySelector('nav[aria-label="Navegación móvil"]')).toBeNull()
+  })
+})
