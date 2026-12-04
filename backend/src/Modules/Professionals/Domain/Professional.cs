@@ -13,5 +13,5 @@ public sealed class Professional
     public string Contact { get; init; } = string.Empty;
     public bool AcceptsPrivateCare { get; init; }
     public bool IsPublished { get; init; }
-    public IReadOnlyList<ProfessionalCoverage> Coverages { get; init; } = [];
+    public ICollection<ProfessionalCoverage> Coverages { get; init; } = new List<ProfessionalCoverage>();
 }

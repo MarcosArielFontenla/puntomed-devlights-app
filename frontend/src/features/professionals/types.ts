@@ -1,6 +1,6 @@
 export type PublicProfessionalProfile = {
   id: string
-  fullName: string
+  name: string
   contact: string
   acceptsPrivateCare: boolean
   specialty: { id: string; name: string }

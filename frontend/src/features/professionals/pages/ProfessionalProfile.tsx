@@ -24,7 +24,7 @@ export function ProfessionalProfileDetails({ profile }: { profile: PublicProfess
   return (
     <article className="max-w-3xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
       <p className="text-sm font-medium uppercase tracking-wide text-slate-500">Ficha pública profesional</p>
-      <h1 className="mt-2 text-3xl font-semibold text-slate-900">{profile.fullName}</h1>
+      <h1 className="mt-2 text-3xl font-semibold text-slate-900">{profile.name}</h1>
       <p className="mt-2 text-lg text-slate-700">{profile.specialty.name}</p>
 
       <div className="mt-8 grid gap-6 sm:grid-cols-2">

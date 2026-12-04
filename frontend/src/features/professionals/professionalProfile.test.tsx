@@ -9,7 +9,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 const profile: PublicProfessionalProfile = {
   id: '7af043d5-8e8b-4b39-99de-68010c37c1d2',
-  fullName: 'Dra. Ana Ejemplo',
+  name: 'Dra. Ana Ejemplo',
   contact: 'ana@example.test',
   acceptsPrivateCare: true,
   specialty: { id: 'specialty-1', name: 'Clínica médica' },

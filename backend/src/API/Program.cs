@@ -15,7 +15,7 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
 
 builder.Services.AddIdentityModule();
 builder.Services.AddDirectoryModule(builder.Configuration.GetConnectionString("DefaultConnection"));
-builder.Services.AddProfessionalsModule();
+builder.Services.AddProfessionalsModule(builder.Configuration.GetConnectionString("DefaultConnection"));
 builder.Services.AddSchedulingModule();
 builder.Services.AddAppointmentsModule();
 
@@ -26,6 +26,11 @@ var app = builder.Build();
 if (builder.Configuration.GetValue<bool>("Directory:SeedDemoData"))
 {
     await app.Services.SeedDirectoryDemoDataAsync();
+}
+
+if (builder.Configuration.GetValue<bool>("Professionals:SeedDemoData"))
+{
+    await app.Services.SeedProfessionalsDemoDataAsync();
 }
 
 app.UseExceptionHandler();

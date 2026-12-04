@@ -3,7 +3,9 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using PuntoMed.Modules.Directory;
 using PuntoMed.Modules.Directory.Application.Contracts;
+using PuntoMed.Modules.Professionals;
 using PuntoMed.Modules.Professionals.Application;
 using PuntoMed.Modules.Professionals.Domain;
 using PuntoMed.Modules.Professionals.Infrastructure;
@@ -14,6 +16,9 @@ namespace PuntoMed.Tests;
 public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
+    private static readonly Guid PublishedDoctorAId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid UnpublishedDoctorId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+
     [Fact]
     public async Task GetByIdAsync_returns_enriched_profile_for_published_professional()
     {
@@ -24,7 +29,7 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
         var coverageA = Guid.NewGuid();
         var coverageB = Guid.NewGuid();
 
-        var store = new InMemoryProfessionalCatalog(
+        var store = new InMemoryProfessionalStore(
         [
             new Professional
             {
@@ -84,7 +89,7 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
     [Fact]
     public async Task GetByIdAsync_returns_null_when_professional_does_not_exist()
     {
-        var store = new InMemoryProfessionalCatalog([]);
+        var store = new InMemoryProfessionalStore([]);
         var lookup = new RecordingDirectoryLookup(_ => null);
         var service = new PublicProfessionalProfileService(store, lookup);
 
@@ -97,7 +102,7 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
     [Fact]
     public async Task GetByIdAsync_returns_null_for_empty_guid()
     {
-        var store = new InMemoryProfessionalCatalog([]);
+        var store = new InMemoryProfessionalStore([]);
         var lookup = new RecordingDirectoryLookup(_ => null);
         var service = new PublicProfessionalProfileService(store, lookup);
 
@@ -111,7 +116,7 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
     public async Task GetByIdAsync_returns_null_when_professional_is_unpublished()
     {
         var professionalId = Guid.NewGuid();
-        var store = new InMemoryProfessionalCatalog(
+        var store = new InMemoryProfessionalStore(
         [
             new Professional
             {
@@ -139,7 +144,7 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
     public async Task GetByIdAsync_returns_null_when_directory_lookup_returns_null()
     {
         var professionalId = Guid.NewGuid();
-        var store = new InMemoryProfessionalCatalog(
+        var store = new InMemoryProfessionalStore(
         [
             new Professional
             {
@@ -179,10 +184,10 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
                 .Select((coverageId, index) => new CatalogItem(coverageId, $"Cobertura Fake {index + 1}"))
                 .ToArray()));
 
-        using var customFactory = CreateFactoryWithDirectoryLookup(fakeLookup);
+        using var customFactory = CreateFactory(CreateDefaultStore(), fakeLookup);
         using var client = customFactory.CreateClient();
 
-        using var response = await client.GetAsync($"/api/professionals/{InMemoryProfessionalCatalog.PublishedDoctorAId}");
+        using var response = await client.GetAsync($"/api/professionals/{PublishedDoctorAId}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
@@ -190,7 +195,7 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
         using var json = JsonDocument.Parse(await response.Content.ReadAsStreamAsync());
         var root = json.RootElement;
 
-        Assert.Equal(InMemoryProfessionalCatalog.PublishedDoctorAId, root.GetProperty("id").GetGuid());
+        Assert.Equal(PublishedDoctorAId, root.GetProperty("id").GetGuid());
         Assert.Equal("Dra. Prueba A", root.GetProperty("name").GetString());
         Assert.True(root.GetProperty("acceptsPrivateCare").GetBoolean());
         Assert.Equal("Clínica Médica Fake", root.GetProperty("specialty").GetProperty("name").GetString());
@@ -208,10 +213,10 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
     public async Task Get_public_profile_endpoint_returns_404_problem_details_when_unpublished()
     {
         var fakeLookup = new RecordingDirectoryLookup(_ => null);
-        using var customFactory = CreateFactoryWithDirectoryLookup(fakeLookup);
+        using var customFactory = CreateFactory(CreateDefaultStore(), fakeLookup);
         using var client = customFactory.CreateClient();
 
-        using var response = await client.GetAsync($"/api/professionals/{InMemoryProfessionalCatalog.UnpublishedDoctorId}");
+        using var response = await client.GetAsync($"/api/professionals/{UnpublishedDoctorId}");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -222,7 +227,7 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
     public async Task Get_public_profile_endpoint_returns_404_problem_details_when_not_found()
     {
         var fakeLookup = new RecordingDirectoryLookup(_ => null);
-        using var customFactory = CreateFactoryWithDirectoryLookup(fakeLookup);
+        using var customFactory = CreateFactory(CreateDefaultStore(), fakeLookup);
         using var client = customFactory.CreateClient();
 
         using var response = await client.GetAsync($"/api/professionals/{Guid.NewGuid()}");
@@ -235,10 +240,10 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
     public async Task Get_public_profile_endpoint_returns_404_when_directory_returns_null()
     {
         var fakeLookup = new RecordingDirectoryLookup(_ => null);
-        using var customFactory = CreateFactoryWithDirectoryLookup(fakeLookup);
+        using var customFactory = CreateFactory(CreateDefaultStore(), fakeLookup);
         using var client = customFactory.CreateClient();
 
-        using var response = await client.GetAsync($"/api/professionals/{InMemoryProfessionalCatalog.PublishedDoctorAId}");
+        using var response = await client.GetAsync($"/api/professionals/{PublishedDoctorAId}");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -246,25 +251,79 @@ public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program
     }
 
     [Fact]
-    public async Task Get_public_profile_endpoint_works_with_default_fallback_directory_lookup()
+    public void AddProfessionalsModule_and_AddDirectoryModule_register_real_ef_store_and_lookup()
     {
-        using var client = factory.CreateClient();
+        var services = new ServiceCollection();
+        const string connectionString = "Host=localhost;Database=puntomed;Username=postgres;Password=postgres";
 
-        using var response = await client.GetAsync($"/api/professionals/{InMemoryProfessionalCatalog.PublishedDoctorAId}");
+        services.AddDirectoryModule(connectionString);
+        services.AddProfessionalsModule(connectionString);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStreamAsync());
-        Assert.Equal("Dra. Prueba A", json.RootElement.GetProperty("name").GetString());
-        Assert.Equal("Clínica Médica", json.RootElement.GetProperty("specialty").GetProperty("name").GetString());
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+
+        var store = scope.ServiceProvider.GetRequiredService<IProfessionalStore>();
+        var lookup = scope.ServiceProvider.GetRequiredService<IProfessionalDirectoryLookup>();
+        var dbContext = scope.ServiceProvider.GetRequiredService<ProfessionalsDbContext>();
+        var service = scope.ServiceProvider.GetRequiredService<PublicProfessionalProfileService>();
+
+        Assert.IsType<EfProfessionalStore>(store);
+        Assert.NotNull(lookup);
+        Assert.NotNull(dbContext);
+        Assert.NotNull(service);
     }
 
-    private WebApplicationFactory<Program> CreateFactoryWithDirectoryLookup(IProfessionalDirectoryLookup lookup) =>
+    private WebApplicationFactory<Program> CreateFactory(
+        IProfessionalStore store,
+        IProfessionalDirectoryLookup lookup) =>
         factory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
             {
+                services.RemoveAll<IProfessionalStore>();
+                services.AddScoped(_ => store);
                 services.RemoveAll<IProfessionalDirectoryLookup>();
                 services.AddScoped(_ => lookup);
             }));
+
+    private static InMemoryProfessionalStore CreateDefaultStore() => new(
+    [
+        new Professional
+        {
+            Id = PublishedDoctorAId,
+            UserId = Guid.NewGuid(),
+            SpecialtyId = Guid.NewGuid(),
+            EstablishmentId = Guid.NewGuid(),
+            Name = "Dra. Prueba A",
+            Contact = "prueba.a@puntomed.test",
+            AcceptsPrivateCare = true,
+            IsPublished = true,
+            Coverages =
+            [
+                new(PublishedDoctorAId, Guid.NewGuid()),
+                new(PublishedDoctorAId, Guid.NewGuid()),
+            ],
+        },
+        new Professional
+        {
+            Id = UnpublishedDoctorId,
+            UserId = Guid.NewGuid(),
+            SpecialtyId = Guid.NewGuid(),
+            EstablishmentId = Guid.NewGuid(),
+            Name = "Dr. Oculto",
+            Contact = "oculto@puntomed.test",
+            AcceptsPrivateCare = false,
+            IsPublished = false,
+            Coverages = [],
+        },
+    ]);
+
+    private sealed class InMemoryProfessionalStore(IEnumerable<Professional> professionals) : IProfessionalStore
+    {
+        private readonly Dictionary<Guid, Professional> _byId = professionals.ToDictionary(p => p.Id);
+
+        public Task<Professional?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
+            Task.FromResult(_byId.GetValueOrDefault(id));
+    }
 
     private sealed class RecordingDirectoryLookup(
         Func<LookupQuery, ProfessionalDirectoryData?> handler) : IProfessionalDirectoryLookup
