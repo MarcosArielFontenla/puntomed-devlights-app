@@ -69,7 +69,7 @@ public sealed class DirectoryService : IDirectoryService
             .ToListAsync(ct);
     }
 
-    public async Task<EstablishmentDto?> GetEstablishmentAsync(int id, CancellationToken ct = default)
+    public async Task<EstablishmentDto?> GetEstablishmentAsync(Guid id, CancellationToken ct = default)
     {
         // Un establecimiento inactivo se comporta como inexistente (null => 404)
         return await _db.Establishments

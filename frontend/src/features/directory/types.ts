@@ -1,20 +1,20 @@
 // Espejo de los DTOs del backend
 export interface Locality {
-  id: number
+  id: string
   name: string
   province: string
 }
 
 export interface CatalogItem {
-  id: number
+  id: string
   name: string
 }
 
 export interface Establishment {
-  id: number
+  id: string
   name: string
   address: string
-  localityId: number
+  localityId: string
   localityName: string
   province: string
   phone: string

@@ -41,7 +41,7 @@ export function filterCenters(
 
   return centers.filter((center) => {
     const matchesQuery = !q || normalizeText(center.name).includes(q)
-    const matchesLocality = !localityId || String(center.localityId) === localityId
+    const matchesLocality = !localityId || center.localityId === localityId
     return matchesQuery && matchesLocality
   })
 }

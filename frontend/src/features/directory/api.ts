@@ -20,7 +20,7 @@ export async function getEstablishments(signal?: AbortSignal): Promise<Establish
 
 /** Devuelve null si el establecimiento no existe o está inactivo (404). */
 export async function getEstablishment(
-  id: number,
+  id: string,
   signal?: AbortSignal,
 ): Promise<Establishment | null> {
   return getJson<Establishment>(`/api/directory/establishments/${id}`, signal)

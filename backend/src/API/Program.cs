@@ -19,9 +19,6 @@ builder.Services.AddProfessionalsModule();
 builder.Services.AddSchedulingModule();
 builder.Services.AddAppointmentsModule();
 
-// Registra el módulo Directory con la cadena de conexión (puede ser null: ver DirectoryModule)
-builder.Services.AddDirectoryModule(builder.Configuration.GetConnectionString("DefaultConnection"));
-
 var app = builder.Build();
 
 // Carga de datos demo, solo si se pide explícitamente (por defecto está apagado).

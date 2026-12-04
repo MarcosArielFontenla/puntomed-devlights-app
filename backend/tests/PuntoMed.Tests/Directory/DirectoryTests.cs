@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using PuntoMed.Modules.Directory;
 using PuntoMed.Modules.Directory.Application;
+using PuntoMed.Modules.Directory.Application.Contracts;
 using PuntoMed.Modules.Directory.Infrastructure;
 using Xunit;
 
@@ -82,5 +85,43 @@ public class DirectoryTests
         var inactiveId = (await db.Establishments.SingleAsync(e => e.Name == "Hospital Demo Regional")).Id;
 
         Assert.Null(await service.GetEstablishmentAsync(inactiveId));
+    }
+
+    [Fact]
+    public async Task Lookup_registrado_resuelve_catalogos_activos_y_filtra_coberturas()
+    {
+        var services = new ServiceCollection();
+        services.AddDirectoryModule(null);
+        services.AddScoped(_ => CreateDb());
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<DirectoryDbContext>();
+        var lookup = scope.ServiceProvider.GetRequiredService<IProfessionalDirectoryLookup>();
+        await new DirectoryDemoDataSeeder(db).SeedAsync();
+
+        var specialty = await db.Specialties.FirstAsync(s => s.IsActive);
+        var center = await db.Establishments.FirstAsync(e => e.IsActive && e.Email != null);
+        var active = await db.Coverages.FirstAsync(c => c.IsActive);
+        var inactive = await db.Coverages.FirstAsync(c => !c.IsActive);
+
+        var result = await lookup.FindAsync(
+            specialty.Id, center.Id, [active.Id, active.Id, inactive.Id, Guid.NewGuid()], default);
+
+        Assert.NotNull(result);
+        Assert.Equal(specialty.Id, result.Specialty.Id);
+        Assert.Equal(center.LocalityId, result.Establishment.Location.Id);
+        Assert.Equal(center.Address, result.Establishment.Address);
+        Assert.Equal($"{center.Phone} · {center.Email}", result.Establishment.Contact);
+        Assert.Equal(active.Id, Assert.Single(result.Coverages).Id);
+
+        Assert.Empty((await lookup.FindAsync(specialty.Id, center.Id, [], default))!.Coverages);
+        Assert.Null(await lookup.FindAsync(specialty.Id, Guid.NewGuid(), [], default));
+        specialty.IsActive = false;
+        await db.SaveChangesAsync();
+        Assert.Null(await lookup.FindAsync(specialty.Id, center.Id, [], default));
+        specialty.IsActive = true;
+        center.IsActive = false;
+        await db.SaveChangesAsync();
+        Assert.Null(await lookup.FindAsync(specialty.Id, center.Id, [], default));
     }
 }

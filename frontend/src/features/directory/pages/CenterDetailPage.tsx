@@ -7,15 +7,16 @@ import { usePageTitle } from '../../../lib/usePageTitle'
 import { getEstablishment } from '../api'
 import { formatLocation } from '../presentation'
 
+const guidPattern = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i
+
 /**
  * Detalle público de un centro. Valida el id de la URL y delega en un componente
  * interno con `key={id}`: al cambiar de id se remonta y vuelve a "cargando".
  */
 export function CenterDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const centerId = Number(id)
 
-  if (!Number.isInteger(centerId) || centerId <= 0) {
+  if (!id || !guidPattern.test(id)) {
     return (
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-page-margin py-gutter-xl">
         <p className="font-body text-body-md">El centro solicitado no es válido.</p>
@@ -26,10 +27,10 @@ export function CenterDetailPage() {
     )
   }
 
-  return <CenterDetail key={centerId} id={centerId} />
+  return <CenterDetail key={id} id={id} />
 }
 
-function CenterDetail({ id }: { id: number }) {
+function CenterDetail({ id }: { id: string }) {
   usePageTitle('Detalle del centro médico')
 
   // useCallback mantiene estable el fetcher mientras no cambie el id

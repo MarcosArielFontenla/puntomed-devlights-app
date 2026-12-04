@@ -34,11 +34,10 @@ public class DirectoryController(IDirectoryService directory) : ControllerBase
     public async Task<ActionResult<IReadOnlyList<EstablishmentDto>>> GetEstablishments(CancellationToken ct)
         => Ok(await directory.GetEstablishmentsAsync(ct));
 
-    // GET /api/directory/establishments/5
-    [HttpGet("establishments/{id:int}")]
+    [HttpGet("establishments/{id:guid}")]
     [ProducesResponseType(typeof(EstablishmentDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<EstablishmentDto>> GetEstablishment(int id, CancellationToken ct)
+    public async Task<ActionResult<EstablishmentDto>> GetEstablishment(Guid id, CancellationToken ct)
     {
         var establishment = await directory.GetEstablishmentAsync(id, ct);
 

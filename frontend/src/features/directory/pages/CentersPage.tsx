@@ -95,7 +95,7 @@ export function CentersPage() {
                 {/* Las localidades vienen de la API (solo las activas) */}
                 {localities.state.status === 'success' &&
                   localities.state.data.map((locality) => (
-                    <option key={locality.id} value={String(locality.id)}>
+                    <option key={locality.id} value={locality.id}>
                       {locality.name}, {locality.province}
                     </option>
                   ))}

@@ -11,5 +11,5 @@ public interface IDirectoryService
     Task<IReadOnlyList<EstablishmentDto>> GetEstablishmentsAsync(CancellationToken ct = default);
 
     /// <summary>Devuelve null si no existe o está inactivo (el controller responde 404).</summary>
-    Task<EstablishmentDto?> GetEstablishmentAsync(int id, CancellationToken ct = default);
+    Task<EstablishmentDto?> GetEstablishmentAsync(Guid id, CancellationToken ct = default);
 }

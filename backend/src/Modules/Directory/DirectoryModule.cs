@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PuntoMed.Modules.Directory.Application;
+using PuntoMed.Modules.Directory.Application.Contracts;
 using PuntoMed.Modules.Directory.Infrastructure;
 
 namespace PuntoMed.Modules.Directory;
@@ -31,6 +32,7 @@ public static class DirectoryModule
         });
 
         services.AddScoped<IDirectoryService, DirectoryService>();
+        services.AddScoped<IProfessionalDirectoryLookup, ProfessionalDirectoryLookup>();
 
         return services;
     }

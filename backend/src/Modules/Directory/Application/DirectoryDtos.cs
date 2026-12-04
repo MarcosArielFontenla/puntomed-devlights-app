@@ -1,16 +1,16 @@
 namespace PuntoMed.Modules.Directory.Application;
 
 /// <summary>Ítem de catálogo (especialidades, coberturas).</summary>
-public sealed record CatalogItemDto(int Id, string Name);
+public sealed record CatalogItemDto(Guid Id, string Name);
 
-public sealed record LocalityDto(int Id, string Name, string Province);
+public sealed record LocalityDto(Guid Id, string Name, string Province);
 
 /// <summary>Establecimiento con localidad, dirección y contacto (criterio de aceptación).</summary>
 public sealed record EstablishmentDto(
-    int Id,
+    Guid Id,
     string Name,
     string Address,
-    int LocalityId,
+    Guid LocalityId,
     string LocalityName,
     string Province,
     string Phone,

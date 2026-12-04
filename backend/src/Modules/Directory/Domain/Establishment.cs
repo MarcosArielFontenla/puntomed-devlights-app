@@ -5,7 +5,7 @@ namespace PuntoMed.Modules.Directory.Domain;
 /// </summary>
 public class Establishment
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
 
     public string Name { get; set; } = string.Empty;
 
@@ -16,7 +16,7 @@ public class Establishment
     public string? Email { get; set; }
 
     // Relación con la localidad 
-    public int LocalityId { get; set; }
+    public Guid LocalityId { get; set; }
     public Locality Locality { get; set; } = null!;
 
     public bool IsActive { get; set; } = true;
