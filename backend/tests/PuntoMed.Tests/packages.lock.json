@@ -642,7 +642,9 @@
       "puntomed.modules.professionals": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.10, )"
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.10, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.0, )",
+          "PuntoMed.Modules.Directory": "[1.0.0, )"
         }
       },
       "puntomed.modules.scheduling": {

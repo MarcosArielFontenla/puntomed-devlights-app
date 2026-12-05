@@ -49,7 +49,7 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddIdentityModule(connectionString);
 builder.Services.AddDirectoryModule(connectionString);
-builder.Services.AddProfessionalsModule();
+builder.Services.AddProfessionalsModule(connectionString);
 builder.Services.AddSchedulingModule();
 builder.Services.AddAppointmentsModule();
 if (!provisionIdentity)
@@ -73,6 +73,11 @@ _ = app.Services.GetRequiredService<JwtSettings>();
 if (builder.Configuration.GetValue<bool>("Directory:SeedDemoData"))
 {
     await app.Services.SeedDirectoryDemoDataAsync();
+}
+
+if (builder.Configuration.GetValue<bool>("Professionals:SeedDemoData"))
+{
+    await app.Services.SeedProfessionalsDemoDataAsync();
 }
 
 app.UseExceptionHandler();
