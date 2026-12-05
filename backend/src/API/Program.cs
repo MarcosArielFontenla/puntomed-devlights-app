@@ -50,7 +50,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddIdentityModule(connectionString);
 builder.Services.AddDirectoryModule(connectionString);
 builder.Services.AddProfessionalsModule(connectionString);
-builder.Services.AddSchedulingModule();
+builder.Services.AddSchedulingModule(connectionString);
 builder.Services.AddAppointmentsModule();
 if (!provisionIdentity)
 {

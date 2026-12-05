@@ -1,0 +1,54 @@
+using System.Data;
+using Microsoft.EntityFrameworkCore;
+using PuntoMed.Modules.Scheduling.Application;
+using PuntoMed.Modules.Scheduling.Domain;
+
+namespace PuntoMed.Modules.Scheduling.Infrastructure;
+
+internal sealed class EfWeeklyScheduleStore(SchedulingDbContext context) : IWeeklyScheduleStore
+{
+    public async Task<IReadOnlyList<WorkingInterval>> GetAsync(Guid professionalId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(professionalId, Guid.Empty);
+        return await ForProfessional(professionalId)
+            .OrderBy(interval => interval.DayOfWeek)
+            .ThenBy(interval => interval.StartTime)
+            .Select(interval => new WorkingInterval(interval.DayOfWeek, interval.StartTime, interval.EndTime))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task ReplaceAsync(Guid professionalId, IEnumerable<WorkingInterval> intervals,
+        CancellationToken cancellationToken = default)
+    {
+        var replacement = WeeklySchedule.Create(professionalId, intervals);
+
+        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
+        // La fila permanece al vaciar la semana y serializa también el primer guardado.
+        await context.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO scheduling.schedule_owners ("ProfessionalId") VALUES ({professionalId})
+            ON CONFLICT ("ProfessionalId") DO NOTHING
+            """, cancellationToken);
+        await context.Database.ExecuteSqlInterpolatedAsync($"""
+            SELECT "ProfessionalId" FROM scheduling.schedule_owners WHERE "ProfessionalId" = {professionalId} FOR UPDATE
+            """, cancellationToken);
+
+        await ForProfessional(professionalId).ExecuteDeleteAsync(cancellationToken);
+        context.WorkingSchedules.AddRange(replacement);
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        finally
+        {
+            foreach (var interval in replacement)
+            {
+                context.Entry(interval).State = EntityState.Detached;
+            }
+        }
+    }
+
+    private IQueryable<WorkingSchedule> ForProfessional(Guid professionalId) =>
+        context.WorkingSchedules.Where(interval => interval.ProfessionalId == professionalId);
+}
