@@ -19,7 +19,9 @@ Cada integrante trabaja en funcionalidades completas de frontend y backend, medi
 
 ## Estado de desarrollo
 
-**Foundation implementada.** La página inicial consulta la API y muestra si está conectada. La solución incluye cinco módulos registrados, pruebas de la conexión y un workflow de CI. El directorio público, la autenticación y las reservas forman parte del backlog.
+**Foundation implementada.** La página inicial consulta la API y muestra su estado. La solución incluye cinco módulos registrados, pruebas de conexión y un workflow de CI.
+
+**Identity implementada en esta rama (issue #2).** Incluye registro público de pacientes, inicio y cierre de sesión, roles y autenticación JWT. La integración a `master` queda pendiente de revisión. El directorio público tiene su propio alcance. Los perfiles profesionales, la disponibilidad y la gestión de turnos corresponden a otros issues.
 
 ### Alcance del MVP
 
@@ -133,6 +135,8 @@ Mientras el repositorio sea privado, cada integrante necesita acceso en GitHub p
 
 ### 2. Backend (terminal 1)
 
+Configurá primero [los User Secrets de JWT](#inicio-de-sesión-y-jwt). La API HTTP requiere esta configuración, incluso para arrancar y responder a /health sin PostgreSQL.
+
 ```bash
 cd backend
 dotnet restore PuntoMed.sln --locked-mode
@@ -223,6 +227,74 @@ dotnet ef database update --context DirectoryDbContext --project src/Modules/Dir
 
 Antes de aplicar, verificá que el entorno apunta a `puntomed_dev`. Una variable `ConnectionStrings__DefaultConnection` de la terminal tiene precedencia sobre user-secrets. Cada integrante aplica las migraciones en su base local. El TL coordina la aplicación explícita en demo después de revisar el PR.
 
+### Aprovisionamiento local de Identity
+
+Desde `backend/`, verificá la conexión local antes de aplicar `InitialIdentity`. Si configuraste `ConnectionStrings__DefaultConnection` en la terminal, ese valor tiene precedencia sobre User Secrets.
+
+```powershell
+dotnet tool restore
+dotnet ef database update InitialIdentity --context IdentityDbContext --project src/Modules/Identity --startup-project src/API -- --environment Development
+```
+
+Identity usa el schema `identity` y su historial `identity.__EFMigrationsHistory`. La API no aplica migraciones al arrancar.
+
+Con `InitialIdentity` ya aplicada en `127.0.0.1:55432/puntomed_dev`, ejecutá desde `backend/`:
+
+```powershell
+dotnet run --project src/API --launch-profile http -- provision-identity
+dotnet run --project src/API --launch-profile http -- provision-identity --demo
+```
+
+El primer comando crea los roles faltantes `Patient`, `Professional` y `Admin`. El segundo también crea las cuentas ficticias solicitadas. El comando requiere `Development`, termina tras el aprovisionamiento y devuelve un código distinto de cero si hay un conflicto.
+
+Para `--demo`, abrí **Manage User Secrets** en el proyecto de la API y configurá al menos una de las secciones `IdentityProvisioning:Demo:Professional` o `IdentityProvisioning:Demo:Admin`, con `Email` y `Password` por cuenta. Usá un correo ficticio y una contraseña distinta de 15 a 128 caracteres por cuenta. Los espacios son válidos como parte de una frase. Configurá las contraseñas en User Secrets y mantenelas fuera de argumentos y archivos versionados.
+
+Una cuenta ya existente se conserva si tiene exactamente el rol esperado. Si tiene roles incompatibles, el lote se revierte. Los roles ajenos se informan y, si no interfieren con los nombres administrados ni con las cuentas configuradas, se conservan. El comando no crea perfiles profesionales ni aplica migraciones.
+
+### Registro público de pacientes
+
+`POST /api/auth/register` recibe un JSON con `displayName`, `email` y `password`. Requiere `InitialIdentity` aplicada y el rol `Patient` aprovisionado. Devuelve `201` con `userId` y `patientId`. El alta guarda la cuenta, su rol de paciente y el perfil en una sola transacción.
+
+El endpoint admite hasta 8 KiB y cinco solicitudes por minuto por IP, sin cola. El límite de frecuencia es en memoria y opera por instancia. Revisá la identificación de IP y los límites al desplegar detrás de un proxy. Configurá los proxies de confianza en el host antes de usar información reenviada. El endpoint usa la IP de la conexión y no lee directamente `X-Forwarded-For`.
+
+La respuesta `409` informa que el correo ya se registró y puede revelar la existencia de una cuenta. El MVP acepta ese riesgo para comunicar el duplicado. La respuesta no incluye el rol ni otros datos de la cuenta.
+
+El backend valida los nombres, el formato de correo y la política de 15 a 128 caracteres para contraseñas. La comprobación contra listas de contraseñas comunes o comprometidas queda como posible mejora futura, fuera del alcance del MVP y del issue #2.
+
+### Inicio de sesión y JWT
+
+Desde `backend/`, configurá los User Secrets de la API en Development. Los valores de emisor y audiencia del ejemplo son ficticios. Generá una clave distinta para tu entorno con al menos 32 bytes aleatorios y codificala en Base64. Por ejemplo, este bloque genera el valor en memoria sin imprimirlo ni escribir una clave literal en el historial de la terminal.
+
+```powershell
+$jwtBytes = New-Object byte[] 32
+$jwtRandom = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try { $jwtRandom.GetBytes($jwtBytes) } finally { $jwtRandom.Dispose() }
+$jwtKey = [Convert]::ToBase64String($jwtBytes)
+@{ "Jwt:Issuer" = "PuntoMed.Local"; "Jwt:Audience" = "PuntoMed.Api.Local"; "Jwt:SigningKey" = $jwtKey } |
+    ConvertTo-Json -Compress |
+    dotnet user-secrets set --project src/API/PuntoMed.API.csproj
+Remove-Variable jwtKey, jwtBytes, jwtRandom
+```
+
+En el host, las variables equivalentes son `Jwt__Issuer`, `Jwt__Audience` y `Jwt__SigningKey`. Usá valores distintos por entorno, con el emisor y la audiencia esperados por esa API. Mantené la clave en el almacén de secretos del host, fuera del repositorio y del frontend. El arranque HTTP falla si falta un valor o la clave no cumple el formato. Los comandos explícitos `provision-identity` y `provision-identity --demo` funcionan sin JWT.
+
+| Endpoint | Solicitud | Respuesta |
+| --- | --- | --- |
+| `POST /api/auth/login` | JSON con `email` y `password` | `200` con `accessToken`, `tokenType` (`Bearer`) y `expiresAtUtc` |
+| `GET /api/auth/me` | Encabezado `Authorization: Bearer <token>` | `200` con `userId`, `role` y `patientId` (nulo para Professional y Admin) |
+
+Login responde `400` ante entradas inválidas, `401` con un mensaje genérico ante credenciales rechazadas, `413` si el cuerpo supera 8 KiB y `429` con `Retry-After` cuando corresponde. `/api/auth/me` admite los tres roles y responde `401` ante una sesión ausente o inválida. Las pruebas de integración verifican `403` para un rol sin permiso mediante rutas exclusivas de pruebas. Su verificación en una ruta de producto queda para el primer recurso con permisos específicos.
+
+El token vence tras 15 minutos, con una tolerancia de reloj de hasta 30 segundos. La API verifica el estado y rol actuales en cada solicitud protegida. Un token aún vigente puede volver a ser válido si se reactiva la cuenta o se restaura su rol anterior. En este MVP el token no se renueva y el cierre de sesión del cliente no revoca el token en el servidor.
+
+El inicio de sesión admite diez solicitudes por minuto por IP, con un contador separado del registro. Identity bloquea el acceso por cinco minutos tras cinco fallos consecutivos de contraseña en una cuenta habilitada. Las respuestas genéricas y la verificación con un hash ficticio reducen las señales de enumeración, aunque los tiempos pueden diferir por consultas o escrituras. El límite por IP opera por instancia. Los valores finales de emisor y audiencia, la generación y rotación de claves, los proxies de confianza y un eventual límite distribuido requieren coordinación antes del despliegue.
+
+### Sesión en React
+
+El formulario de `/registro` crea una cuenta de paciente y redirige a `/ingresar`. El inicio de sesión consulta `/api/auth/me` antes de navegar. El destino temporal de Patient es `/centros` y el de Professional y Admin es `/`.
+
+La sesión se conserva en memoria durante la navegación. Al recargar, cerrar sesión, vencer el token o recibir un `401` de una solicitud autenticada, hay que volver a ingresar. El cliente conserva la sesión ante un `403` y devuelve un error de permisos a la pantalla que hizo la consulta. Su verificación visual queda para una pantalla con permisos específicos. El directorio público funciona sin el token. Ante un `429`, el formulario respeta `Retry-After` cuando el navegador puede leerlo y espera un minuto cuando falta o CORS lo oculta.
+
 ## Cómo trabajamos
 
 1. Revisar el Project y tomar el issue asignado por el TL; leer AGENTS.md y la documentación funcional.
@@ -287,12 +359,26 @@ Feature freeze: 11/12. No agregar funcionalidades después; priorizar estabilida
 - Railway usa `backend/` como contexto del Dockerfile y `/health` para liveness. El contenedor escucha en `PORT` (8080 por defecto). Configurar `Cors__AllowedOrigins__0` con el origen HTTPS público del frontend, sin barra final. Para otro origen usar el índice 1.
 - Neon: conexión PostgreSQL desde la API únicamente. Entornos separados y migraciones controladas por el TL.
 
-Para probar el contenedor localmente, ejecutar desde la raíz y abrir [el health del contenedor](http://localhost:8080/health).
+Para probar el contenedor localmente, creá en la raíz un archivo ignorado por Git llamado `.env.identity-docker.local`. El contenedor necesita `Jwt__Issuer`, `Jwt__Audience` y `Jwt__SigningKey` incluso para responder a `/health`. Usá un archivo local con acceso restringido y una clave descartable de al menos 32 bytes aleatorios codificados en Base64. Los valores de emisor y audiencia del ejemplo son ficticios. Este bloque de PowerShell crea el archivo sin mostrar la clave ni escribirla literalmente en el historial. Si ya existe, revisá su configuración en privado.
 
-```bash
-docker build -t puntomed-api:foundation backend
-docker run --rm -p 127.0.0.1:8080:8080 puntomed-api:foundation
+```powershell
+$jwtEnvFile = '.env.identity-docker.local'
+if (-not (Test-Path -LiteralPath $jwtEnvFile)) {
+    $jwtBytes = New-Object byte[] 32
+    $jwtRandom = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $jwtRandom.GetBytes($jwtBytes) } finally { $jwtRandom.Dispose() }
+    @(
+        'Jwt__Issuer=PuntoMed.Docker.Local'
+        'Jwt__Audience=PuntoMed.Api.Docker.Local'
+        ('Jwt__SigningKey=' + [Convert]::ToBase64String($jwtBytes))
+    ) | Set-Content -LiteralPath $jwtEnvFile -Encoding Ascii
+    Remove-Variable jwtBytes, jwtRandom
+}
+docker build -t puntomed-api:local backend
+docker run --rm --env-file .env.identity-docker.local -p 127.0.0.1:8080:8080 puntomed-api:local
 ```
+
+Abrí [el health del contenedor](http://localhost:8080/health). Con las claves JWT válidas y la carga de datos demo de Directory desactivada, la prueba de health funciona sin conexión a PostgreSQL.
 
 La publicación y la configuración de los entornos quedan a cargo del TL.
 

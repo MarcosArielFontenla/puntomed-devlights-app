@@ -3,26 +3,73 @@ using PuntoMed.Modules.Directory;
 using PuntoMed.Modules.Professionals;
 using PuntoMed.Modules.Scheduling;
 using PuntoMed.Modules.Appointments;
+using PuntoMed.API.Commands;
+using PuntoMed.API.Controllers;
+using PuntoMed.API.Registration;
+using PuntoMed.API.Authentication;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Diagnostics;
 
-var builder = WebApplication.CreateBuilder(args);
+var provisionIdentity = args.FirstOrDefault() == IdentityProvisioningCommand.Name;
+var builder = WebApplication.CreateBuilder(provisionIdentity ? [] : args);
 builder.Services.AddControllers();
+builder.Services.PostConfigure<ApiBehaviorOptions>(options =>
+{
+    var defaultResponse = options.InvalidModelStateResponseFactory;
+    options.InvalidModelStateResponseFactory = context =>
+        context.ActionDescriptor is ControllerActionDescriptor descriptor &&
+        descriptor.ControllerTypeInfo.AsType() == typeof(AuthController)
+            ? new BadRequestObjectResult(new ValidationProblemDetails(new Dictionary<string, string[]>
+            {
+                ["body"] = [descriptor.MethodInfo.Name == nameof(AuthController.Login)
+                    ? "Enviá un JSON válido con email y password únicamente."
+                    : "Enviá un JSON válido con displayName, email y password únicamente."],
+            }) { Status = StatusCodes.Status400BadRequest, Title = AuthController.InvalidInputTitle }) { ContentTypes = { "application/problem+json" } }
+            : defaultResponse(context);
+});
 builder.Services.AddOpenApi();
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+{
+    if (context.ProblemDetails.Status == StatusCodes.Status500InternalServerError &&
+        (IdentityAuthentication.IsSessionPath(context.HttpContext.Request.Path) ||
+            (context.HttpContext.Features.Get<IExceptionHandlerFeature>()?.Endpoint ??
+                context.HttpContext.GetEndpoint())?.Metadata.GetMetadata<IAuthorizeData>() is not null))
+    {
+        context.ProblemDetails.Title = "No pudimos completar la solicitud.";
+    }
+});
+builder.Services.AddRegistrationRateLimit();
 
 var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod()));
 
-builder.Services.AddIdentityModule();
-builder.Services.AddDirectoryModule(builder.Configuration.GetConnectionString("DefaultConnection"));
-builder.Services.AddProfessionalsModule(builder.Configuration.GetConnectionString("DefaultConnection"));
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+builder.Services.AddIdentityModule(connectionString);
+builder.Services.AddDirectoryModule(connectionString);
+builder.Services.AddProfessionalsModule(connectionString);
 builder.Services.AddSchedulingModule();
 builder.Services.AddAppointmentsModule();
+if (!provisionIdentity)
+{
+    builder.Services.AddIdentityAuthentication();
+}
 
 var app = builder.Build();
+if (provisionIdentity)
+{
+    await using (app)
+    {
+        Environment.ExitCode = await IdentityProvisioningCommand.RunAsync(app, args);
+    }
+    return;
+}
 
-// Carga de datos demo, solo si se pide explícitamente (por defecto está apagado).
-// Requiere haber aplicado antes la migración.
+_ = app.Services.GetRequiredService<JwtSettings>();
+
+// Demo data is opt-in and requires the Directory migrations to have been applied.
 if (builder.Configuration.GetValue<bool>("Directory:SeedDemoData"))
 {
     await app.Services.SeedDirectoryDemoDataAsync();
@@ -35,7 +82,23 @@ if (builder.Configuration.GetValue<bool>("Professionals:SeedDemoData"))
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseRouting();
 app.UseCors();
+app.Use(async (context, next) =>
+{
+    if (IdentityAuthentication.IsSessionPath(context.Request.Path))
+    {
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Task.CompletedTask;
+        });
+    }
+    await next(context);
+});
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

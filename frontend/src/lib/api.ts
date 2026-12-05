@@ -1,8 +1,12 @@
 const baseUrl = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? 'http://localhost:5080' : '')
 
+export function apiUrl(path: string) {
+  return `${baseUrl.replace(/\/$/, '')}${path}`
+}
+
 export async function checkHealth(signal?: AbortSignal): Promise<void> {
   const timeout = AbortSignal.timeout(8000)
-  const response = await fetch(`${baseUrl.replace(/\/$/, '')}/health`, {
+  const response = await fetch(apiUrl('/health'), {
     cache: 'no-store',
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   })
@@ -32,7 +36,7 @@ export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T 
   let response: Response
 
   try {
-    response = await fetch(`${baseUrl.replace(/\/$/, '')}${path}`, {
+    response = await fetch(apiUrl(path), {
       signal,
       headers: { Accept: 'application/json' },
     })

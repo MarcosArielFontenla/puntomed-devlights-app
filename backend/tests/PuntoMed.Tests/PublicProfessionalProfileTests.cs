@@ -14,8 +14,8 @@ using Xunit;
 
 namespace PuntoMed.Tests;
 
-public sealed class PublicProfessionalProfileTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public sealed class PublicProfessionalProfileTests(FictionalJwtApiFactory factory)
+    : IClassFixture<FictionalJwtApiFactory>
 {
     private static readonly Guid PublishedDoctorAId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid UnpublishedDoctorId = Guid.Parse("22222222-2222-2222-2222-222222222222");
