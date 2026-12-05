@@ -330,6 +330,15 @@ public sealed class PublicProfessionalProfileTests(FictionalJwtApiFactory factor
 
         public Task<Professional?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
             Task.FromResult(_byId.GetValueOrDefault(id));
+
+        public Task<Professional?> FindByUserIdAsync(Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult(_byId.Values.FirstOrDefault(p => p.UserId == userId));
+
+        public Task UpdateOwnProfileAsync(
+            Professional professional,
+            IReadOnlyCollection<Guid> coverageIds,
+            CancellationToken cancellationToken) =>
+            Task.CompletedTask;
     }
 
     private sealed class RecordingDirectoryLookup(
