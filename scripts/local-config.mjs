@@ -47,7 +47,7 @@ export function localConnection() {
     password = readFileSync(dbKey, 'utf8').trim()
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
-    throw new Error('Ejecutá node scripts/setup-local.mjs para preparar la base de desarrollo.')
+    throw new Error('Ejecutá npm run setup desde la raíz para preparar la base de desarrollo.')
   }
   if (!/^[a-f0-9]{64}$/.test(password)) {
     throw new Error('Revisá el archivo local .puntomed-dev-password.key antes de iniciar PostgreSQL.')
@@ -58,7 +58,7 @@ export function localConnection() {
 export function developmentEnvironment(secrets) {
   const connection = localConnection()
   if (secrets.get(connectionKey.toLowerCase()) !== connection) {
-    throw new Error('La conexión en User Secrets debe apuntar al PostgreSQL local. Revisá el README y ejecutá setup-local.mjs.')
+    throw new Error('La conexión en User Secrets debe apuntar al PostgreSQL local. Revisá el README y ejecutá npm run setup desde la raíz.')
   }
 
   // Explicit child settings take precedence over configuration from the parent terminal.
@@ -70,7 +70,7 @@ export function developmentEnvironment(secrets) {
   for (const key of ['Issuer', 'Audience', 'SigningKey']) {
     const value = secrets.get(`jwt:${key.toLowerCase()}`)
     if (!value?.trim()) {
-      throw new Error(`Falta Jwt:${key}. Ejecutá node scripts/setup-local.mjs.`)
+      throw new Error(`Falta Jwt:${key}. Ejecutá npm run setup desde la raíz.`)
     }
     if (key === 'SigningKey') {
       const base64 = value.replace(/\s/g, '')

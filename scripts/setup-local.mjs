@@ -39,7 +39,7 @@ try {
   run('npm ci', windows ? 'cmd.exe' : 'npm', windows ? ['/d', '/c', 'npm.cmd', 'ci'] : ['ci'], {
     cwd: frontend,
   })
-  console.log('Entorno listo. Ejecutá node scripts/dev.mjs para levantar PuntoMed.')
+  console.log('Entorno listo. Ejecutá npm run dev para levantar PuntoMed.')
 } catch (error) {
   console.error(error.message)
   process.exitCode = 1

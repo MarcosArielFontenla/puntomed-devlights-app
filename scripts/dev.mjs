@@ -52,8 +52,9 @@ async function stop(code) {
 }
 
 function start(name, command, args, cwd, env) {
+  // On Windows npm and its children share the console's Ctrl+C event.
   const child = spawn(command, args, {
-    cwd, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true, windowsHide: true,
+    cwd, env, stdio: ['ignore', 'pipe', 'pipe'], detached: !windows,
   })
   child.stdout.pipe(process.stdout, { end: false })
   child.stderr.pipe(process.stderr, { end: false })
@@ -64,7 +65,7 @@ function start(name, command, args, cwd, env) {
   })
   child.once('exit', () => {
     if (stopping) return
-    console.error(`${name} se cerró. Si falta preparación, ejecutá node scripts/setup-local.mjs.`)
+    console.error(`${name} se cerró. Si falta preparación, ejecutá npm run setup desde la raíz.`)
     void stop(1)
   })
 }
@@ -72,7 +73,7 @@ function start(name, command, args, cwd, env) {
 try {
   const vite = join(frontend, 'node_modules', 'vite', 'bin', 'vite.js')
   if (!existsSync(vite)) {
-    throw new Error('Faltan las dependencias del frontend. Ejecutá node scripts/setup-local.mjs.')
+    throw new Error('Faltan las dependencias del frontend. Ejecutá npm run setup desde la raíz.')
   }
   const env = developmentEnvironment(readApiSecrets())
   await Promise.all([checkPort(5080), checkPort(5173)])

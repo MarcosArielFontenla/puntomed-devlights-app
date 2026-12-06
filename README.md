@@ -125,13 +125,13 @@ npm --version
 Con Docker Desktop o el motor Docker en ejecución, .NET 10 y Node.js 22, usá estos comandos desde la raíz del repositorio:
 
 ```bash
-node scripts/setup-local.mjs
-node scripts/dev.mjs
+npm run setup
+npm run dev
 ```
 
-Ejecutá `setup-local.mjs` en el primer clon o después de un pull que cambie migraciones o dependencias. Prepara PostgreSQL local, instala las dependencias de ambos proyectos, aplica las migraciones por módulo, crea los roles faltantes y configura JWT en User Secrets. Al repetirlo, conserva los datos existentes y la clave JWT válida. Los comandos usan la conexión local de PuntoMed y los valores JWT de User Secrets para sus procesos.
+Ejecutá `npm run setup` en el primer clon o después de un pull que cambie migraciones o dependencias. Prepara PostgreSQL local, instala las dependencias de ambos proyectos, aplica las migraciones por módulo, crea los roles faltantes y configura JWT en User Secrets. Al repetirlo, conserva los datos existentes y la clave JWT válida. Los comandos usan la conexión local de PuntoMed y los valores JWT de User Secrets para sus procesos.
 
-`dev.mjs` arranca PostgreSQL si estaba detenido y levanta la API con los datos demo y el frontend en una terminal. Abrí [PuntoMed](http://localhost:5173) o [el health de la API](http://localhost:5080/health). Cerrá los servidores con `Ctrl+C`. Para detener PostgreSQL, ejecutá `docker compose stop postgres`.
+`npm run dev` arranca PostgreSQL si estaba detenido y levanta la API con los datos demo y el frontend en una terminal. Abrí [PuntoMed](http://localhost:5173) o [el health de la API](http://localhost:5080/health). Cerrá los servidores con `Ctrl+C`. Para detener PostgreSQL, ejecutá `docker compose stop postgres`.
 
 Para depurar un paso de preparación o ejecutar cada servicio por separado, usá los comandos manuales de abajo.
 
