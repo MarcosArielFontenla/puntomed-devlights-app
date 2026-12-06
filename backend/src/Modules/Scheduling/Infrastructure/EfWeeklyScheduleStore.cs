@@ -18,7 +18,7 @@ internal sealed class EfWeeklyScheduleStore(SchedulingDbContext context) : IWeek
             .ToListAsync(cancellationToken);
     }
 
-    public async Task ReplaceAsync(Guid professionalId, IEnumerable<WorkingInterval> intervals,
+    public async Task<IReadOnlyList<WorkingInterval>> ReplaceAsync(Guid professionalId, IEnumerable<WorkingInterval> intervals,
         CancellationToken cancellationToken = default)
     {
         var replacement = WeeklySchedule.Create(professionalId, intervals);
@@ -47,6 +47,9 @@ internal sealed class EfWeeklyScheduleStore(SchedulingDbContext context) : IWeek
                 context.Entry(interval).State = EntityState.Detached;
             }
         }
+
+        return replacement.Select(interval => new WorkingInterval(
+            interval.DayOfWeek, interval.StartTime, interval.EndTime)).ToArray();
     }
 
     private IQueryable<WorkingSchedule> ForProfessional(Guid professionalId) =>

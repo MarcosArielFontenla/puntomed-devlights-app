@@ -20,6 +20,7 @@ public static class ModuleRegistration
                 postgres.MigrationsHistoryTable("__EFMigrationsHistory", SchedulingDbContext.Schema));
         });
 
-        return services.AddScoped<IWeeklyScheduleStore, EfWeeklyScheduleStore>();
+        return services.AddScoped<IWeeklyScheduleStore, EfWeeklyScheduleStore>()
+            .AddScoped<ProfessionalWeeklyScheduleService>();
     }
 }

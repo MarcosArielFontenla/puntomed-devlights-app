@@ -115,6 +115,61 @@ public sealed class WeeklySchedulePersistenceTests(SchedulingPostgresFixture fix
     }
 
     [SchedulingPostgresFact]
+    public async Task Second_first_save_waits_on_a_distinct_postgres_connection()
+    {
+        var professional = Guid.NewGuid();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var pause = new PauseBeforeCommit();
+        var writerName = "schedule_test_" + Guid.NewGuid().ToString("N");
+        var secondConnection = new NpgsqlConnectionStringBuilder(fixture.ConnectionString)
+        {
+            ApplicationName = writerName,
+        };
+
+        var firstServices = new ServiceCollection();
+        firstServices.AddSchedulingModule(fixture.ConnectionString);
+        firstServices.AddDbContext<SchedulingDbContext>(options => options.AddInterceptors(pause));
+        await using var firstProvider = firstServices.BuildServiceProvider();
+        await using var secondProvider = new ServiceCollection()
+            .AddSchedulingModule(secondConnection.ConnectionString).BuildServiceProvider();
+        await using var reader = fixture.Services.CreateAsyncScope();
+        await using var first = firstProvider.CreateAsyncScope();
+        await using var second = secondProvider.CreateAsyncScope();
+        var firstWrite = first.ServiceProvider.GetRequiredService<IWeeklyScheduleStore>()
+            .ReplaceAsync(professional, FirstWeek, timeout.Token);
+        Task? secondWrite = null;
+        try
+        {
+            var firstPid = await pause.Entered.Task.WaitAsync(timeout.Token);
+            secondWrite = second.ServiceProvider.GetRequiredService<IWeeklyScheduleStore>()
+                .ReplaceAsync(professional, SecondWeek, timeout.Token);
+            var observer = reader.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+            while (true)
+            {
+                var waiting = await observer.Database.SqlQuery<int>($"""
+                    SELECT pid AS "Value" FROM pg_stat_activity
+                    WHERE application_name = {writerName} AND wait_event_type = 'Lock'
+                    """).ToListAsync(timeout.Token);
+                if (waiting.Count > 0)
+                {
+                    Assert.NotEqual(firstPid, Assert.Single(waiting));
+                    break;
+                }
+                await Task.Delay(25, timeout.Token);
+            }
+            Assert.Empty(await ReadAsync(professional));
+        }
+        finally
+        {
+            pause.Release.TrySetResult();
+            await firstWrite;
+            if (secondWrite is not null) await secondWrite;
+        }
+        Assert.Equal(1, await OwnerCountAsync(professional));
+        Assert.Equal(SecondWeek, await ReadAsync(professional));
+    }
+
+    [SchedulingPostgresFact]
     public async Task Database_rejects_invalid_weekdays_ranges_precision_and_duplicates()
     {
         var professional = Guid.NewGuid();
@@ -182,6 +237,21 @@ public sealed class WeeklySchedulePersistenceTests(SchedulingPostgresFixture fix
 
     private static WorkingInterval Interval(int day, int start, int end) =>
         new(day, new TimeOnly(start, 0), new TimeOnly(end, 0));
+
+    private sealed class PauseBeforeCommit : SaveChangesInterceptor
+    {
+        internal TaskCompletionSource<int> Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override async ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData, int result,
+            CancellationToken cancellationToken = default)
+        {
+            var connection = (NpgsqlConnection)eventData.Context!.Database.GetDbConnection();
+            Entered.TrySetResult(connection.ProcessID);
+            await Release.Task.WaitAsync(cancellationToken);
+            return result;
+        }
+    }
 
     private sealed class FailNextCommit : SaveChangesInterceptor
     {

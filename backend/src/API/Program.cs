@@ -19,7 +19,12 @@ builder.Services.PostConfigure<ApiBehaviorOptions>(options =>
 {
     var defaultResponse = options.InvalidModelStateResponseFactory;
     options.InvalidModelStateResponseFactory = context =>
-        context.ActionDescriptor is ControllerActionDescriptor descriptor &&
+        context.ActionDescriptor is ControllerActionDescriptor scheduleDescriptor &&
+        scheduleDescriptor.ControllerTypeInfo.AsType() == typeof(WeeklyScheduleController)
+            ? new BadRequestObjectResult(WeeklyScheduleController.CreateValidationProblem("body",
+                "Enviá un JSON válido con la lista de franjas."))
+                { ContentTypes = { "application/problem+json" } }
+            : context.ActionDescriptor is ControllerActionDescriptor descriptor &&
         descriptor.ControllerTypeInfo.AsType() == typeof(AuthController)
             ? new BadRequestObjectResult(new ValidationProblemDetails(new Dictionary<string, string[]>
             {

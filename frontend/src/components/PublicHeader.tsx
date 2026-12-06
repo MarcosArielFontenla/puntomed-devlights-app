@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router'
 import { roleNavigation } from '../features/identity/api'
 import { useSession } from '../features/identity/SessionContext'
+import { schedulePath } from '../features/scheduling/schedule'
 
 // Opciones de navegación. `end` evita que "Inicio" figure activo en todas las rutas.
 const NAV_ITEMS = [
@@ -31,6 +32,9 @@ export function PublicHeader() {
   const closeMenu = () => setMobileMenuOpen(false)
   const { session, user } = useSession()
   const role = user && roleNavigation[user.role]
+  const items = user?.role === 'Professional'
+    ? [...NAV_ITEMS, { to: schedulePath, label: 'Mis horarios', end: true }]
+    : NAV_ITEMS
   const logout = (focusTarget: HTMLElement | null) => {
     session.logout()
     closeMenu()
@@ -54,7 +58,7 @@ export function PublicHeader() {
 
         {/* Navegación de escritorio */}
         <nav aria-label="Navegación principal" className="hidden lg:flex items-center gap-gutter-lg">
-          {NAV_ITEMS.map((item) => (
+          {items.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className={desktopLink}>
               {item.label}
             </NavLink>
@@ -108,7 +112,7 @@ export function PublicHeader() {
           aria-label="Navegación móvil"
           className="lg:hidden border-t border-light-outline-variant bg-light-surface-container-lowest px-page-margin py-3 flex flex-col gap-1"
         >
-          {NAV_ITEMS.map((item) => (
+          {items.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
