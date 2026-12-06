@@ -3,6 +3,7 @@ import { CenterDetailPage } from '../features/directory/pages/CenterDetailPage'
 import { CentersPage } from '../features/directory/pages/CentersPage'
 import { AuthPage } from '../features/identity/AuthPage'
 import { SessionProvider } from '../features/identity/SessionProvider'
+import { EditProfessionalProfilePage } from '../features/professionals/pages/EditProfessionalProfilePage'
 import { ProfessionalProfile } from '../features/professionals/pages/ProfessionalProfile'
 import { ComingSoon } from '../pages/ComingSoon'
 import { Home } from '../pages/Home'
@@ -21,6 +22,7 @@ export function App() {
           <Route path="/centros/:id" element={<CenterDetailPage />} />
 
           <Route path="/profesionales/:id" element={<ProfessionalProfile />} />
+          <Route path="/mi-perfil" element={<EditProfessionalProfilePage />} />
 
           {/* Pantallas de otras issues */}
           <Route path="/profesionales" element={<ComingSoon title="Buscar profesionales" />} />

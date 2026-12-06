@@ -160,7 +160,7 @@ describe('Identity forms and navigation', () => {
 
   it.each([
     ['Patient', 'Paciente', '/centros'],
-    ['Professional', 'Profesional', '/'],
+    ['Professional', 'Mi espacio', '/mi-perfil'],
     ['Admin', 'Administración', '/'],
   ])('uses the %s destination and exposes logout in desktop and mobile navigation', async (role, label, destination) => {
     fetchApi.mockResolvedValueOnce(Response.json({
