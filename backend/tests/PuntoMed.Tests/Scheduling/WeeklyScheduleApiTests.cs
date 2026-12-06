@@ -7,6 +7,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.AspNetCore.Hosting;
+using PuntoMed.Modules.Directory;
+using PuntoMed.Modules.Directory.Infrastructure;
+using PuntoMed.Modules.Professionals.Domain;
+using PuntoMed.Modules.Professionals.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -34,6 +42,7 @@ public sealed class WeeklyScheduleApiTests(SchedulingApiFixture fixture) : IClas
         await AssertStatusAsync(HttpStatusCode.Unauthorized, replace);
         await AssertStatusAsync(HttpStatusCode.Unauthorized, replace, "invalid-token");
         await AssertStatusAsync(HttpStatusCode.Unauthorized, replace, fixture.ExpiredToken());
+        await AssertStatusAsync(HttpStatusCode.Unauthorized, replace, fixture.Token("revoked"));
         await AssertStatusAsync(HttpStatusCode.Forbidden, replace, fixture.Token("patient"));
         await AssertStatusAsync(HttpStatusCode.Forbidden, replace, fixture.Token("admin"));
     }
@@ -43,13 +52,17 @@ public sealed class WeeklyScheduleApiTests(SchedulingApiFixture fixture) : IClas
     [InlineData("inactive", HttpStatusCode.Forbidden)]
     [InlineData("ambiguous", HttpStatusCode.InternalServerError)]
     [InlineData("unavailable", HttpStatusCode.InternalServerError)]
+    [InlineData("invalid", HttpStatusCode.InternalServerError)]
     public async Task Ownership_denials_and_failures_never_mutate_schedules(string account, HttpStatusCode status)
     {
-        var token = fixture.Token(account);
+        var token = fixture.Token(account == "invalid" ? "a" : account);
+        await using var faultHost = status == HttpStatusCode.InternalServerError
+            ? fixture.CreateFaultHost(account) : null;
+        using var faultClient = faultHost?.CreateClient();
         var before = await fixture.SnapshotAsync();
         foreach (var replace in new[] { false, true })
         {
-            using var response = await SendAsync(replace, token, Afternoon);
+            using var response = await SendAsync(replace, token, Afternoon, client: faultClient);
             Assert.Equal(status, response.StatusCode);
             Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
             var body = await response.Content.ReadAsStringAsync();
@@ -136,20 +149,24 @@ public sealed class WeeklyScheduleApiTests(SchedulingApiFixture fixture) : IClas
     [SchedulingApiPostgresFact]
     public async Task Host_without_the_ownership_adapter_fails_closed()
     {
-        await using var host = fixture.Root.WithWebHostBuilder(builder => fixture.ConfigureDatabases(builder));
-        using var client = host.CreateClient();
-        var before = await fixture.SnapshotAsync();
-        using var request = new HttpRequestMessage(HttpMethod.Put, Path)
+        await using var host = fixture.Root.WithWebHostBuilder(builder =>
         {
-            Content = new StringContent(Morning, Encoding.UTF8, "application/json"),
-        };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", fixture.Token("a"));
-        using var response = await client.SendAsync(request);
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        var text = await response.Content.ReadAsStringAsync();
-        Assert.DoesNotContain("lookup", text);
+            fixture.ConfigureDatabases(builder);
+            builder.UseEnvironment("Development");
+            builder.ConfigureTestServices(services => services.RemoveAll<IScheduleProfessionalLookup>());
+        });
+        var before = await fixture.SnapshotAsync();
+        var error = Assert.Throws<AggregateException>(() => host.CreateClient());
+        Assert.Contains(nameof(IScheduleProfessionalLookup), error.Message);
         Assert.Equal(before, await fixture.SnapshotAsync());
     }
+
+    [SchedulingApiPostgresFact]
+    public async Task Fresh_migrations_use_independent_histories() => await fixture.VerifyMigrationHistoriesAsync();
+
+    [SchedulingApiPostgresFact]
+    public async Task Professionals_upgrade_checks_duplicates_and_enforces_unique_ownership() =>
+        await fixture.VerifyProfessionalsUpgradeAsync();
 
     private async Task AssertStatusAsync(HttpStatusCode status, bool replace, string? token = null)
     {
@@ -182,12 +199,12 @@ public sealed class WeeklyScheduleApiTests(SchedulingApiFixture fixture) : IClas
         Assert.Equal(2, document.RootElement.EnumerateObject().Count());
     }
 
-    private async Task<HttpResponseMessage> SendAsync(bool replace, string? token, string body = Empty, string path = Path)
+    private async Task<HttpResponseMessage> SendAsync(bool replace, string? token, string body = Empty, string path = Path, HttpClient? client = null)
     {
         using var request = new HttpRequestMessage(replace ? HttpMethod.Put : HttpMethod.Get, path);
         if (replace) request.Content = new StringContent(body, Encoding.UTF8, "application/json");
         if (token is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        return await fixture.Client.SendAsync(request);
+        return await (client ?? fixture.Client).SendAsync(request);
     }
 }
 
@@ -195,8 +212,7 @@ public sealed class SchedulingApiFixture : IAsyncLifetime
 {
     internal const string ConnectionVariable = "PUNTOMED_SCHEDULING_API_TEST_CONNECTION";
     private readonly Dictionary<string, (Guid UserId, string Token)> accounts = [];
-    private readonly List<FictionalProfile> profiles = [];
-    private Guid unavailableUser;
+    private readonly Dictionary<string, Guid> profileIds = [];
     private string connection = "";
     private WebApplicationFactory<Program>? host;
     internal FictionalJwtApiFactory Root { get; } = new();
@@ -214,21 +230,23 @@ public sealed class SchedulingApiFixture : IAsyncLifetime
         }
 
         connection = config.ConnectionString;
-        host = Root.WithWebHostBuilder(builder =>
-        {
-            ConfigureDatabases(builder);
-            builder.ConfigureTestServices(services =>
-                services.AddSingleton<IScheduleProfessionalLookup>(new TestLookup(profiles, () => unavailableUser)));
-        });
+        host = Root.WithWebHostBuilder(ConfigureDatabases);
         Client = host.CreateClient();
 
         await using var scope = host.Services.CreateAsyncScope();
         var identity = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
         var scheduling = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
-        Assert.True(identity.Database.GetConnectionString() == connection && scheduling.Database.GetConnectionString() == connection,
-            "Both contexts must use the disposable Scheduling API database.");
-        await identity.Database.MigrateAsync();
-        await scheduling.Database.MigrateAsync();
+        var directory = scope.ServiceProvider.GetRequiredService<DirectoryDbContext>();
+        var professionals = scope.ServiceProvider.GetRequiredService<ProfessionalsDbContext>();
+        DbContext[] contexts = [identity, directory, professionals, scheduling];
+        foreach (var context in contexts)
+        {
+            Assert.Equal(connection, context.Database.GetConnectionString());
+            await context.Database.MigrateAsync();
+        }
+        await host.Services.SeedDirectoryDemoDataAsync();
+        var specialtyId = await directory.Specialties.Where(item => item.IsActive).Select(item => item.Id).FirstAsync();
+        var establishmentId = await directory.Establishments.Where(item => item.IsActive).Select(item => item.Id).FirstAsync();
 
         var manager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
@@ -237,7 +255,7 @@ public sealed class SchedulingApiFixture : IAsyncLifetime
             Assert.True((await roles.CreateAsync(new IdentityRole<Guid>(role) { Id = Guid.NewGuid() })).Succeeded);
         }
 
-        foreach (var name in new[] { "a", "b", "unpublished", "inactive", "unlinked", "ambiguous", "unavailable", "patient", "admin" })
+        foreach (var name in new[] { "a", "b", "unpublished", "inactive", "unlinked", "ambiguous", "unavailable", "patient", "admin", "revoked" })
         {
             var role = name == "patient" ? IdentityRoles.Patient : name == "admin" ? IdentityRoles.Admin : IdentityRoles.Professional;
             var email = $"schedule.{name}@example.test";
@@ -250,27 +268,110 @@ public sealed class SchedulingApiFixture : IAsyncLifetime
             using var grant = JsonDocument.Parse(await login.Content.ReadAsStringAsync());
             accounts.Add(name, (user.Id, grant.RootElement.GetProperty("accessToken").GetString()!));
 
-            if (name is "a" or "b" or "inactive" or "unpublished" or "ambiguous")
+            if (name == "revoked")
             {
-                profiles.Add(new FictionalProfile(Guid.NewGuid(), user.Id, name != "inactive", name != "unpublished"));
-                if (name == "ambiguous") profiles.Add(new FictionalProfile(Guid.NewGuid(), user.Id, true, true));
+                user.IsActive = false;
+                Assert.True((await manager.UpdateAsync(user)).Succeeded);
             }
-            if (name == "unavailable") unavailableUser = user.Id;
+
+            if (name is "a" or "b" or "inactive" or "unpublished")
+            {
+                var profile = new Professional
+                {
+                    Id = Guid.NewGuid(), UserId = user.Id, IsActive = name != "inactive",
+                    IsPublished = name != "unpublished", Name = $"Profesional {name}",
+                    Contact = "Contacto ficticio", SpecialtyId = specialtyId, EstablishmentId = establishmentId,
+                    AcceptsPrivateCare = true,
+                };
+                professionals.Add(profile);
+                profileIds.Add(name, profile.Id);
+            }
         }
+        await professionals.SaveChangesAsync();
     }
 
     internal void ConfigureDatabases(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder) =>
-        builder.ConfigureTestServices(services =>
+        builder.UseSetting("ConnectionStrings:DefaultConnection", connection);
+
+    internal WebApplicationFactory<Program> CreateFaultHost(string fault) =>
+        Root.WithWebHostBuilder(builder =>
         {
-            services.AddDbContext<IdentityDbContext>(options => options.UseNpgsql(connection,
-                postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory", "identity")));
-            services.AddDbContext<SchedulingDbContext>(options => options.UseNpgsql(connection,
-                postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory", "scheduling")));
+            ConfigureDatabases(builder);
+            builder.ConfigureTestServices(services => services.AddScoped<IScheduleProfessionalLookup>(
+                _ => new FaultLookup(fault)));
         });
+
+    internal async Task VerifyMigrationHistoriesAsync()
+    {
+        await using var db = new NpgsqlConnection(connection);
+        await db.OpenAsync();
+        foreach (var (schema, expected) in new[]
+        {
+            ("identity", "InitialIdentity"), ("directory", "InitialDirectory"),
+            ("professionals", "AddUniqueIndexOnProfessionalUserId"), ("scheduling", "InitialScheduling"),
+        })
+        {
+            await using var cmd = new NpgsqlCommand(
+                $"""SELECT count(*) FROM {schema}."__EFMigrationsHistory" WHERE "MigrationId" LIKE @suffix""", db);
+            cmd.Parameters.AddWithValue("suffix", "%_" + expected);
+            Assert.Equal(1L, await cmd.ExecuteScalarAsync());
+        }
+    }
+
+    internal async Task VerifyProfessionalsUpgradeAsync()
+    {
+        var upgradeConnection = new NpgsqlConnectionStringBuilder(connection)
+        {
+            Database = "puntomed_scheduling_upgrade_test",
+        }.ConnectionString;
+        var directoryOptions = new DbContextOptionsBuilder<DirectoryDbContext>().UseNpgsql(upgradeConnection,
+            postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory", "directory")).Options;
+        await using var directory = new DirectoryDbContext(directoryOptions);
+        await directory.Database.MigrateAsync();
+        var options = new DbContextOptionsBuilder<ProfessionalsDbContext>().UseNpgsql(upgradeConnection,
+            postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory", "professionals")).Options;
+        await using var db = new ProfessionalsDbContext(options);
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync("20261204224650_AddProfessionalIsActive");
+        var userId = Guid.NewGuid();
+        Professional Profile() => new()
+        {
+            Id = Guid.NewGuid(), UserId = userId, SpecialtyId = Guid.NewGuid(),
+            EstablishmentId = Guid.NewGuid(), Name = "Profesional ficticio", Contact = "Contacto ficticio",
+        };
+
+        var existing = Profile();
+        db.Add(existing);
+        await db.SaveChangesAsync();
+        await using (var transaction = await db.Database.BeginTransactionAsync())
+        {
+            db.Add(Profile());
+            await db.SaveChangesAsync();
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                new EfProfessionalStore(db).FindByUserIdAsync(userId, default));
+            await transaction.RollbackAsync();
+            db.ChangeTracker.Clear();
+        }
+
+        var duplicates = await db.Database.SqlQueryRaw<int>("""
+            SELECT count(*)::int AS "Value" FROM (
+                SELECT "UserId" FROM professionals.professionals GROUP BY "UserId" HAVING count(*) > 1
+            ) AS duplicates
+            """).SingleAsync();
+        Assert.Equal(0, duplicates);
+        await migrator.MigrateAsync();
+        Assert.Equal(existing.Id, (await new EfProfessionalStore(db).FindByUserIdAsync(userId, default))?.Id);
+
+        db.Add(Profile());
+        var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        var violation = Assert.IsType<PostgresException>(error.InnerException);
+        Assert.Equal(PostgresErrorCodes.UniqueViolation, violation.SqlState);
+        Assert.Equal("IX_professionals_UserId", violation.ConstraintName);
+    }
 
     internal string Token(string account) => accounts[account].Token;
     internal Guid UserId(string account) => accounts[account].UserId;
-    internal Guid ProfessionalId(string account) => profiles.Single(profile => profile.UserId == UserId(account)).Id;
+    internal Guid ProfessionalId(string account) => profileIds[account];
 
     internal string ExpiredToken()
     {
@@ -312,19 +413,14 @@ public sealed class SchedulingApiFixture : IAsyncLifetime
         await Root.DisposeAsync();
     }
 
-    private sealed record FictionalProfile(Guid Id, Guid UserId, bool IsActive, bool IsPublished);
-
-    private sealed class TestLookup(IReadOnlyList<FictionalProfile> profiles, Func<Guid> unavailable) : IScheduleProfessionalLookup
+    private sealed class FaultLookup(string fault) : IScheduleProfessionalLookup
     {
-        public Task<ScheduleProfessional?> FindByUserIdAsync(Guid userId, CancellationToken cancellationToken)
-        {
-            if (userId == unavailable()) throw new InvalidOperationException("Fictional ownership data source failure.");
-            var matches = profiles.Where(profile => profile.UserId == userId).Take(2).ToArray();
-            if (matches.Length > 1) throw new InvalidOperationException("Fictional ownership is ambiguous.");
-            var profile = matches.SingleOrDefault();
-            return Task.FromResult(profile is null ? null : new ScheduleProfessional(profile.Id, profile.IsActive));
-        }
+        public Task<ScheduleProfessional?> FindByUserIdAsync(Guid userId, CancellationToken cancellationToken) =>
+            fault == "invalid"
+                ? Task.FromResult<ScheduleProfessional?>(new ScheduleProfessional(Guid.Empty, true))
+                : throw new InvalidOperationException($"Fictional ownership failure: {fault}");
     }
+
 }
 
 internal sealed class SchedulingApiPostgresFactAttribute : FactAttribute

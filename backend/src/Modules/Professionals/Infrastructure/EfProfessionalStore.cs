@@ -19,7 +19,7 @@ public sealed class EfProfessionalStore(ProfessionalsDbContext db) : IProfession
         return db.Professionals
             .AsNoTracking()
             .Include(p => p.Coverages)
-            .FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
+            .SingleOrDefaultAsync(p => p.UserId == userId, cancellationToken);
     }
 
     public async Task UpdateOwnProfileAsync(

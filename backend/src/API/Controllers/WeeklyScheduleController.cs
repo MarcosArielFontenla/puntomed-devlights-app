@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PuntoMed.API.Authentication;
 using PuntoMed.API.Contracts.Scheduling;
+using PuntoMed.Modules.Identity.Application.Authentication;
 using PuntoMed.Modules.Scheduling.Application;
 using PuntoMed.Modules.Scheduling.Domain;
 
@@ -57,7 +58,8 @@ public sealed class WeeklyScheduleController(ProfessionalWeeklyScheduleService s
         }
     }
 
-    private Guid GetUserId() => Guid.ParseExact(User.FindFirst("sub")!.Value, "D");
+    private Guid GetUserId() => HttpContext.Features.Get<CurrentAccount>()?.UserId
+        ?? throw new InvalidOperationException("Authenticated account state is missing.");
 
     private bool HasOwnershipInput() =>
         Request.Query.ContainsKey("userId") || Request.Query.ContainsKey("professionalId");

@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
 import { useSession } from '../identity/SessionContext'
 import { usePageTitle } from '../../lib/usePageTitle'
-import { isWorkingTime, readWeek, summarize, validate, weekdays, type Interval } from './schedule'
+import { isWorkingTime, summarize, validate, weekdays, type Interval } from './schedule'
+import { requestWeek } from './api'
 import { WorkingTimeInput } from './WorkingTimeInput'
 
-const endpoint = '/api/scheduling/me/weekly-schedule'
 const card = 'rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md'
 const secondary = 'rounded border border-light-outline-variant px-4 py-2 font-label text-label-lg text-light-primary hover:bg-soft-blue focus-visible:ring-2 focus-visible:ring-light-secondary disabled:opacity-60'
 const primary = 'rounded bg-light-primary px-4 py-2 font-label text-label-lg text-light-on-primary hover:bg-light-primary-container focus-visible:ring-2 focus-visible:ring-light-secondary disabled:opacity-60'
@@ -39,8 +39,7 @@ function WeeklyScheduleEditor() {
 
   useEffect(() => {
     const controller = new AbortController()
-    session.requestProtected(endpoint, { method: 'GET' }, controller.signal)
-      .then(readWeek)
+    requestWeek(session, { method: 'GET' }, controller.signal)
       .then((week) => {
         if (controller.signal.aborted) return
         setSaved(week.intervals)
@@ -78,11 +77,11 @@ function WeeklyScheduleEditor() {
     setSaveError('')
     setNotice('')
     try {
-      const result = readWeek(await session.requestProtected(endpoint, {
+      const result = await requestWeek(session, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ intervals: draft }),
-      }, controller.signal))
+      }, controller.signal)
       if (controller.signal.aborted) return
       setSaved(result.intervals)
       setDraft(result.intervals)

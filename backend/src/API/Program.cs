@@ -7,6 +7,7 @@ using PuntoMed.API.Commands;
 using PuntoMed.API.Controllers;
 using PuntoMed.API.Registration;
 using PuntoMed.API.Authentication;
+using PuntoMed.Modules.Scheduling.Application;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Authorization;
@@ -56,6 +57,7 @@ builder.Services.AddIdentityModule(connectionString);
 builder.Services.AddDirectoryModule(connectionString);
 builder.Services.AddProfessionalsModule(connectionString);
 builder.Services.AddSchedulingModule(connectionString);
+builder.Services.AddScoped<IScheduleProfessionalLookup, ScheduleProfessionalLookup>();
 builder.Services.AddAppointmentsModule();
 if (!provisionIdentity)
 {

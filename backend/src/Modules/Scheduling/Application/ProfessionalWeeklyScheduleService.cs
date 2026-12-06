@@ -10,7 +10,7 @@ public interface IScheduleProfessionalLookup
 public sealed record ScheduleProfessional(Guid ProfessionalId, bool IsActive);
 
 public sealed class ProfessionalWeeklyScheduleService(
-    IWeeklyScheduleStore store, IScheduleProfessionalLookup? ownership = null)
+    IWeeklyScheduleStore store, IScheduleProfessionalLookup ownership)
 {
     public async Task<IReadOnlyList<WorkingInterval>?> GetAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -42,8 +42,7 @@ public sealed class ProfessionalWeeklyScheduleService(
     private async Task<Guid?> ResolveAsync(Guid userId, CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(userId, Guid.Empty);
-        var lookup = ownership ?? throw new InvalidOperationException("The professional ownership lookup is not configured.");
-        var match = await lookup.FindByUserIdAsync(userId, cancellationToken);
+        var match = await ownership.FindByUserIdAsync(userId, cancellationToken);
         if (match?.ProfessionalId == Guid.Empty)
         {
             throw new InvalidOperationException("The ownership lookup returned an invalid professional identifier.");
