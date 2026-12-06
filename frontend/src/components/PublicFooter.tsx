@@ -7,7 +7,7 @@ export function PublicFooter() {
         <div className="flex flex-col gap-1">
           <span className="font-headline text-title-md text-light-primary">PuntoMed</span>
           <p className="font-body text-body-sm text-light-on-surface-variant">
-            Plataforma de acceso a la salud y reserva de turnos en Argentina.
+            Proyecto académico con datos ficticios. Ante una urgencia médica, llamá al 107 (SAME).
           </p>
         </div>
         <nav
