@@ -2,7 +2,7 @@ import { apiUrl } from '../../lib/api'
 
 export const roleNavigation = {
   Patient: { label: 'Paciente', destination: '/centros' },
-  Professional: { label: 'Profesional', destination: '/' },
+  Professional: { label: 'Mi espacio', destination: '/mi-perfil' },
   Admin: { label: 'Administración', destination: '/' },
 } as const
 
