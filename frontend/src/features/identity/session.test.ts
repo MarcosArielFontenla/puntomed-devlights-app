@@ -86,4 +86,29 @@ describe('Identity session', () => {
     expect(session.current()?.role).toBe('Professional')
     session.logout()
   })
+
+  it('attaches Bearer token in authorizedFetch, logs out on 401, and keeps session on 403', async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(grant()).mockResolvedValueOnce(me('Professional'))
+      .mockResolvedValueOnce(Response.json({ id: 'prof-1' }, { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 403 }))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+    vi.stubGlobal('fetch', fetch)
+
+    const session = createSession()
+    await expect(session.authorizedFetch('/api/professionals/me')).rejects.toMatchObject({ status: 401 })
+
+    await session.signIn(credentials, page())
+    const okRes = await session.authorizedFetch('/api/professionals/me')
+    expect(okRes.status).toBe(200)
+    expect((fetch.mock.calls[2][1].headers as Headers).get('Authorization')).toBe('Bearer fictional-token')
+
+    const forbiddenRes = await session.authorizedFetch('/api/professionals/me')
+    expect(forbiddenRes.status).toBe(403)
+    expect(session.current()?.role).toBe('Professional')
+
+    const unauthRes = await session.authorizedFetch('/api/professionals/me')
+    expect(unauthRes.status).toBe(401)
+    expect(session.current()).toBeNull()
+  })
 })

@@ -14,3 +14,15 @@ export type PublicProfessionalProfile = {
   }
   coverages: Array<{ id: string; name: string }>
 }
+
+export type MyProfessionalProfile = PublicProfessionalProfile & {
+  isPublished: boolean
+}
+
+export type UpdateMyProfessionalProfileRequest = {
+  contact: string
+  specialtyId: string
+  establishmentId: string
+  acceptsPrivateCare: boolean
+  coverageIds: string[]
+}

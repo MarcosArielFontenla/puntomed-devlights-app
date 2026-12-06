@@ -251,6 +251,27 @@ Para `--demo`, abrí **Manage User Secrets** en el proyecto de la API y configur
 
 Una cuenta ya existente se conserva si tiene exactamente el rol esperado. Si tiene roles incompatibles, el lote se revierte. Los roles ajenos se informan y, si no interfieren con los nombres administrados ni con las cuentas configuradas, se conservan. El comando no crea perfiles profesionales ni aplica migraciones.
 
+### Vincular la cuenta Professional a un perfil demo
+
+Aplicá las migraciones de Directory, Professionals e Identity. En Professionals debe estar aplicada `AddUniqueIndexOnProfessionalUserId`. Aprovisioná la cuenta con `provision-identity --demo` e iniciá la API con `Directory__SeedDemoData=true` y `Professionals__SeedDemoData=true` para cargar los perfiles. Desde la raíz, en PowerShell, listá los UUID de los perfiles activos:
+
+```powershell
+@'
+SELECT "Id", "Name" FROM professionals.professionals WHERE "IsActive" ORDER BY "Name";
+'@ | docker compose exec -T postgres psql -X -U puntomed_dev -d puntomed_dev
+```
+
+Elegí el UUID del perfil de prueba e ingresá el mismo correo ficticio que configuraste en User Secrets para la cuenta Professional:
+
+```powershell
+$email = Read-Host 'Correo demo de la cuenta Professional'
+$profileId = Read-Host 'UUID del perfil profesional'
+Get-Content -Raw backend/scripts/link-demo-professional.sql |
+    docker compose exec -T postgres psql -X -U puntomed_dev -d puntomed_dev -v "professional_email=$email" -v "professional_id=$profileId"
+```
+
+El script vincula una cuenta activa con el rol Professional a un perfil existente de la base local. Podés repetirlo con la misma cuenta y perfil. Si alguno ya tiene otro vínculo, el comando termina con un error. Al ingresar con la cuenta vinculada, se abre `/mi-perfil`.
+
 ### Registro público de pacientes
 
 `POST /api/auth/register` recibe un JSON con `displayName`, `email` y `password`. Requiere `InitialIdentity` aplicada y el rol `Patient` aprovisionado. Devuelve `201` con `userId` y `patientId`. El alta guarda la cuenta, su rol de paciente y el perfil en una sola transacción.

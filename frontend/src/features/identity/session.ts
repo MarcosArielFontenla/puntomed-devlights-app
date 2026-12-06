@@ -1,3 +1,4 @@
+import { apiUrl } from '../../lib/api'
 import { getCurrentUser, IdentityError, login, type Credentials, type CurrentUser } from './api'
 
 export function createSession() {
@@ -50,9 +51,46 @@ export function createSession() {
         publish()
         return user
       } catch (error) {
-        if (!signal.aborted && error instanceof IdentityError && error.status === 401) logout()
+        if (!signal.aborted && error instanceof IdentityError && error.status === 401 && active === session) logout()
         throw error
       }
     },
+    async authorizedFetch(path: string, init: RequestInit = {}, pageSignal?: AbortSignal): Promise<Response> {
+      const session = active
+      if (!session || session.expiresAt <= Date.now()) {
+        logout()
+        throw new IdentityError('Tu sesión terminó. Volvé a ingresar.', 401)
+      }
+      const sessionSignal = lifetime.signal
+      const signals: AbortSignal[] = [sessionSignal, AbortSignal.timeout(10000)]
+      if (pageSignal) signals.push(pageSignal)
+      const signal = AbortSignal.any(signals)
+
+      const headers = new Headers(init.headers)
+      if (!headers.has('Accept')) headers.set('Accept', 'application/json')
+      headers.set('Authorization', `Bearer ${session.token}`)
+
+      let response: Response
+      try {
+        response = await fetch(apiUrl(path), {
+          ...init,
+          headers,
+          cache: 'no-store',
+          credentials: 'omit',
+          redirect: 'error',
+          signal,
+        })
+      } catch (error) {
+        if (pageSignal?.aborted || sessionSignal.aborted) throw error
+        throw new IdentityError('No pudimos conectarnos con el servidor. Intentá de nuevo.')
+      }
+
+      if (response.status === 401 && !sessionSignal.aborted && active === session) {
+        logout()
+      }
+      return response
+    },
   }
 }
+
+export type AuthSession = ReturnType<typeof createSession>

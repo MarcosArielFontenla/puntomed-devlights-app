@@ -59,6 +59,9 @@ namespace PuntoMed.Modules.Professionals.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
                     b.ToTable("professionals", "professionals");
                 });
 

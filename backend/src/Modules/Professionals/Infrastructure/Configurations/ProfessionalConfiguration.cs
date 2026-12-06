@@ -12,6 +12,7 @@ public class ProfessionalConfiguration : IEntityTypeConfiguration<Professional>
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.UserId).IsRequired();
+        builder.HasIndex(x => x.UserId).IsUnique();
         builder.Property(x => x.SpecialtyId).IsRequired();
         builder.Property(x => x.EstablishmentId).IsRequired();
         builder.Property(x => x.Name).IsRequired().HasMaxLength(150);

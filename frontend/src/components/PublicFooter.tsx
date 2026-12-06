@@ -1,12 +1,5 @@
 import { Link } from 'react-router'
 
-const FOOTER_LINKS = [
-  { to: '/profesionales', label: 'Profesionales' },
-  { to: '/centros', label: 'Centros médicos' },
-  { to: '/mis-turnos', label: 'Mis turnos' },
-  { to: '/ingresar', label: 'Acceso profesionales' },
-]
-
 export function PublicFooter() {
   return (
     <footer className="bg-light-surface-container-lowest border-t border-light-outline-variant">
@@ -19,13 +12,23 @@ export function PublicFooter() {
         </div>
         <nav
           aria-label="Enlaces del pie de página"
-          className="flex flex-wrap items-center gap-gutter-lg font-label text-label-md text-light-on-surface-variant"
+          className="flex flex-wrap items-center gap-gutter-md font-body text-body-sm text-light-on-surface-variant/80"
         >
-          {FOOTER_LINKS.map((link) => (
-            <Link key={link.to} to={link.to} className="hover:text-light-primary whitespace-nowrap">
-              {link.label}
-            </Link>
-          ))}
+          <Link
+            to="/mi-perfil"
+            className="hover:text-light-primary transition-colors duration-state-change whitespace-nowrap"
+          >
+            Acceso profesionales
+          </Link>
+          <span aria-hidden="true" className="text-light-outline-variant">
+            ·
+          </span>
+          <Link
+            to="/ingresar"
+            className="hover:text-light-primary transition-colors duration-state-change whitespace-nowrap"
+          >
+            Acceso Administrador
+          </Link>
         </nav>
       </div>
     </footer>
