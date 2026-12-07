@@ -1,0 +1,8 @@
+{
+  "name": "puntomed",
+  "private": true,
+  "scripts": {
+    "setup": "node scripts/setup-local.mjs",
+    "dev": "node scripts/dev.mjs"
+  }
+}
