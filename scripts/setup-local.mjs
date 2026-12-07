@@ -1,8 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { apiProject, backend, developmentEnvironment, frontend, readApiSecrets, run, writeApiSecrets } from './local-config.mjs'
 
-const contexts = ['Directory', 'Professionals', 'Identity']
-
 try {
   run('el arranque de PostgreSQL', process.execPath, ['backend/scripts/start-dev-db.mjs'])
 
@@ -24,11 +22,16 @@ try {
   run('dotnet tool restore', 'dotnet', ['tool', 'restore'], { cwd: backend })
   run('dotnet restore', 'dotnet', ['restore', 'PuntoMed.sln', '--locked-mode'], { cwd: backend })
   run('la compilación de la API', 'dotnet', ['build', apiProject, '--no-restore'], { cwd: backend, env })
-  for (const module of contexts) {
-    console.log(`Aplicando migraciones de ${module}…`)
-    run(`la migración de ${module}`, 'dotnet', [
-      'ef', 'database', 'update', '--no-build', '--context', `${module}DbContext`,
-      '--project', `src/Modules/${module}`, '--startup-project', 'src/API', '--', '--environment', 'Development',
+  const efOptions = ['--no-build', '--project', apiProject, '--startup-project', apiProject, '--', '--environment', 'Development']
+  const contextList = run('la detección de contextos de EF Core', 'dotnet', [
+    'ef', 'dbcontext', 'list', '--json', ...efOptions,
+  ], { cwd: backend, env, stdio: ['ignore', 'pipe', 'inherit'] })
+  const contexts = JSON.parse(contextList)
+  if (!contexts.length) throw new Error('EF Core no encontró contextos registrados en la API.')
+  for (const { name, fullName } of contexts) {
+    console.log(`Aplicando migraciones de ${name}…`)
+    run(`la migración de ${name}`, 'dotnet', [
+      'ef', 'database', 'update', '--context', fullName, ...efOptions,
     ], { cwd: backend, env })
   }
   run('el aprovisionamiento de roles', 'dotnet', [
