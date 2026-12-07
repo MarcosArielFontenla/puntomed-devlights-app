@@ -85,7 +85,9 @@ export function createSession() {
         throw new IdentityError('No pudimos conectarnos con el servidor. Intentá de nuevo.')
       }
 
-      if (response.status === 401 && !sessionSignal.aborted && active === session) {
+      sessionSignal.throwIfAborted()
+      pageSignal?.throwIfAborted()
+      if (response.status === 401) {
         logout()
       }
       return response

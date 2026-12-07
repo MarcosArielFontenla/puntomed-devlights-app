@@ -160,8 +160,7 @@ public sealed class IdentityAuthenticationTests
         using var logs = new LoginLogCollector();
         await using var factory = root.WithWebHostBuilder(builder =>
         {
-            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
-                new Dictionary<string, string?> { ["ConnectionStrings:DefaultConnection"] = connection.ConnectionString }));
+            builder.UseSetting("ConnectionStrings:DefaultConnection", connection.ConnectionString);
             builder.ConfigureLogging(logging => logging.AddProvider(logs));
             builder.ConfigureTestServices(services =>
             {

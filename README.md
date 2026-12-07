@@ -129,7 +129,7 @@ npm run setup
 npm run dev
 ```
 
-Ejecutá `npm run setup` en el primer clon o después de un pull que cambie migraciones o dependencias. Prepara PostgreSQL local, instala las dependencias de ambos proyectos, aplica las migraciones por módulo, crea los roles faltantes y configura JWT en User Secrets. Al repetirlo, conserva los datos existentes y la clave JWT válida. Los comandos usan la conexión local de PuntoMed y los valores JWT de User Secrets para sus procesos.
+Ejecutá `npm run setup` en el primer clon o después de un `git pull`. El comando prepara PostgreSQL local, instala las dependencias, crea los roles faltantes y configura JWT en User Secrets. Descubre los DbContext registrados en la API y aplica las migraciones que figuran en tu copia del código y están pendientes en cada historial. Así, cuando un módulo incorpora su primer contexto y sus migraciones, el equipo puede usar el mismo comando sin editar el script. Al repetirlo, conserva los datos existentes y la clave JWT válida.
 
 `npm run dev` arranca PostgreSQL si estaba detenido y levanta la API con los datos demo y el frontend en una terminal. Abrí [PuntoMed](http://localhost:5173) o [el health de la API](http://localhost:5080/health). Cerrá los servidores con `Ctrl+C`. Para detener PostgreSQL, ejecutá `docker compose stop postgres`.
 
@@ -224,15 +224,20 @@ Desde `backend/`, restaurá la herramienta local del repositorio y verificá los
 ```bash
 dotnet tool restore
 dotnet ef --version
-dotnet ef dbcontext list --project src/Modules/Directory --startup-project src/API -- --environment Development
+dotnet ef dbcontext list --project src/API --startup-project src/API -- --environment Development
 ```
 
-La Foundation todavía no contiene contextos. Al implementar la primera entidad, la responsable del issue incorpora el proveedor `Npgsql.EntityFrameworkCore.PostgreSQL` compatible con EF Core 10 en su módulo, registra su contexto y crea la primera migración en el mismo PR. Cada contexto usa `HasDefaultSchema` y configura `MigrationsHistoryTable("__EFMigrationsHistory", schema)` en `UseNpgsql`. Los schemas son `identity`, `directory`, `professionals`, `scheduling` y `appointments`.
+Al implementar la primera entidad de un módulo, la responsable del issue incorpora el proveedor `Npgsql.EntityFrameworkCore.PostgreSQL` compatible con EF Core 10, registra su contexto en la API y crea la primera migración en el mismo PR. Cada contexto usa `HasDefaultSchema` y configura `MigrationsHistoryTable("__EFMigrationsHistory", schema)` en `UseNpgsql`. Los schemas son `identity`, `directory`, `professionals`, `scheduling` y `appointments`.
 
-Por ejemplo, una vez registrado `DirectoryDbContext`, Gianella puede ejecutar desde `backend/`:
+Por ejemplo, si modificaste el modelo de Directory, creá la migración desde `backend/` con un nombre que describa el cambio:
 
 ```bash
-dotnet ef migrations add InitialDirectory --context DirectoryDbContext --project src/Modules/Directory --startup-project src/API --output-dir Infrastructure/Migrations -- --environment Development
+dotnet ef migrations add NombreDelCambio --context DirectoryDbContext --project src/Modules/Directory --startup-project src/API --output-dir Infrastructure/Migrations -- --environment Development
+```
+
+Para aplicar manualmente las migraciones existentes de Directory:
+
+```bash
 dotnet ef database update --context DirectoryDbContext --project src/Modules/Directory --startup-project src/API -- --environment Development
 ```
 

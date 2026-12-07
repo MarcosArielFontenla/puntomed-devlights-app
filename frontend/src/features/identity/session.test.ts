@@ -87,6 +87,24 @@ describe('Identity session', () => {
     session.logout()
   })
 
+  it.each([200, 401])('rejects late authorizedFetch status %i after account switching', async (status) => {
+    let resolveOld!: (response: Response) => void
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(grant()).mockResolvedValueOnce(me('Professional'))
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => { resolveOld = resolve }))
+      .mockResolvedValueOnce(grant()).mockResolvedValueOnce(me('Patient')))
+
+    const session = createSession()
+    await session.signIn(credentials, page())
+    const pending = session.authorizedFetch('/api/scheduling/me/weekly-schedule', {}, page())
+    const rejected = expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+    await session.signIn(credentials, page())
+    resolveOld(new Response(null, { status }))
+    await rejected
+    expect(session.current()?.role).toBe('Patient')
+    session.logout()
+  })
+
   it('attaches Bearer token in authorizedFetch, logs out on 401, and keeps session on 403', async () => {
     const fetch = vi.fn()
       .mockResolvedValueOnce(grant()).mockResolvedValueOnce(me('Professional'))

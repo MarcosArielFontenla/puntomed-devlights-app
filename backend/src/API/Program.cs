@@ -7,6 +7,7 @@ using PuntoMed.API.Commands;
 using PuntoMed.API.Controllers;
 using PuntoMed.API.Registration;
 using PuntoMed.API.Authentication;
+using PuntoMed.Modules.Scheduling.Application;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Authorization;
@@ -19,7 +20,12 @@ builder.Services.PostConfigure<ApiBehaviorOptions>(options =>
 {
     var defaultResponse = options.InvalidModelStateResponseFactory;
     options.InvalidModelStateResponseFactory = context =>
-        context.ActionDescriptor is ControllerActionDescriptor descriptor &&
+        context.ActionDescriptor is ControllerActionDescriptor scheduleDescriptor &&
+        scheduleDescriptor.ControllerTypeInfo.AsType() == typeof(WeeklyScheduleController)
+            ? new BadRequestObjectResult(WeeklyScheduleController.CreateValidationProblem("body",
+                "Enviá un JSON válido con la lista de franjas."))
+                { ContentTypes = { "application/problem+json" } }
+            : context.ActionDescriptor is ControllerActionDescriptor descriptor &&
         descriptor.ControllerTypeInfo.AsType() == typeof(AuthController)
             ? new BadRequestObjectResult(new ValidationProblemDetails(new Dictionary<string, string[]>
             {
@@ -50,7 +56,8 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddIdentityModule(connectionString);
 builder.Services.AddDirectoryModule(connectionString);
 builder.Services.AddProfessionalsModule(connectionString);
-builder.Services.AddSchedulingModule();
+builder.Services.AddSchedulingModule(connectionString);
+builder.Services.AddScoped<IScheduleProfessionalLookup, ScheduleProfessionalLookup>();
 builder.Services.AddAppointmentsModule();
 if (!provisionIdentity)
 {

@@ -5,6 +5,8 @@ import { AuthPage } from '../features/identity/AuthPage'
 import { SessionProvider } from '../features/identity/SessionProvider'
 import { EditProfessionalProfilePage } from '../features/professionals/pages/EditProfessionalProfilePage'
 import { ProfessionalProfile } from '../features/professionals/pages/ProfessionalProfile'
+import { WeeklySchedulePage } from '../features/scheduling/WeeklySchedulePage'
+import { schedulePath } from '../features/scheduling/schedule'
 import { ComingSoon } from '../pages/ComingSoon'
 import { Home } from '../pages/Home'
 import { NotFound } from '../pages/NotFound'
@@ -22,6 +24,7 @@ export function App() {
           <Route path="/centros/:id" element={<CenterDetailPage />} />
 
           <Route path="/profesionales/:id" element={<ProfessionalProfile />} />
+          <Route path={schedulePath} element={<WeeklySchedulePage />} />
           <Route path="/mi-perfil" element={<EditProfessionalProfilePage />} />
 
           {/* Pantallas de otras issues */}
