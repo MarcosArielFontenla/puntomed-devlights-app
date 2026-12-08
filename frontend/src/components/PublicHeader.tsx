@@ -9,7 +9,6 @@ const NAV_ITEMS = [
   { to: '/', label: 'Inicio', end: true },
   { to: '/profesionales', label: 'Profesionales', end: false },
   { to: '/centros', label: 'Centros médicos', end: false },
-  { to: '/reservar', label: 'Reservar turno', end: false },
 ]
 
 // NavLink calcula solo si el enlace está activo (incluye /centros/5 para "Centros médicos")

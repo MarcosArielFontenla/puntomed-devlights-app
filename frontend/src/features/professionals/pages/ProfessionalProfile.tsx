@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { useSession } from '../../identity/SessionContext'
 import { fetchProfessionalAvailability, fetchProfessionalProfile } from '../api'
 import type { AvailableDay, AvailableSlot, PublicAvailability, PublicProfessionalProfile } from '../types'
 
@@ -48,6 +49,11 @@ export function buildBookingPath(professionalId: string, slot: AvailableSlot): s
   return `/reservar?${params.toString()}`
 }
 
+export function buildLoginRedirectPath(returnTo: string): string {
+  const params = new URLSearchParams({ returnTo })
+  return `/ingresar?${params.toString()}`
+}
+
 export function ProfileStatusMessage({ status }: { status: ProfileStatus }) {
   const message = {
     loading: 'Cargando ficha profesional…',
@@ -80,6 +86,7 @@ export function ProfessionalProfileDetails({
   availabilityState?: AvailabilityState
 }) {
   const navigate = useNavigate()
+  const { user } = useSession()
   const days: AvailableDay[] =
     availabilityState.status === 'ready' ? availabilityState.availability.days : []
 
@@ -98,7 +105,14 @@ export function ProfessionalProfileDetails({
 
   const handleReserve = () => {
     if (!activeDay || !activeSlot) return
-    navigate(buildBookingPath(profile.id, activeSlot), {
+    const bookingPath = buildBookingPath(profile.id, activeSlot)
+    if (!user) {
+      navigate(buildLoginRedirectPath(bookingPath), {
+        state: { returnTo: bookingPath },
+      })
+      return
+    }
+    navigate(bookingPath, {
       state: {
         professionalId: profile.id,
         professionalName: profile.name,

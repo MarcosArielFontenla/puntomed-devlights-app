@@ -6,6 +6,18 @@ import { useSession } from './SessionContext'
 
 const inputClass = 'w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface focus:border-light-secondary focus-visible:ring-2 focus-visible:ring-light-secondary focus:outline-none'
 
+function getSafeReturnTo(state: unknown, search: string): string | null {
+  const fromState =
+    state && typeof state === 'object' && 'returnTo' in state
+      ? (state as { returnTo?: unknown }).returnTo
+      : undefined
+  const candidate = typeof fromState === 'string' ? fromState : new URLSearchParams(search).get('returnTo')
+  if (typeof candidate !== 'string' || !candidate.startsWith('/') || candidate.startsWith('//')) {
+    return null
+  }
+  return candidate
+}
+
 export function AuthPage({ mode }: { mode: 'register' | 'login' }) {
   const isRegistration = mode === 'register'
   const title = isRegistration ? 'Crear cuenta de paciente' : 'Ingresar'
@@ -19,6 +31,7 @@ export function AuthPage({ mode }: { mode: 'register' | 'login' }) {
   const [error, setError] = useState<IdentityError | null>(null)
   const [retryAt, setRetryAt] = useState<number>()
   const registered = !isRegistration && location.state?.registered === true
+  const returnTo = getSafeReturnTo(location.state, location.search)
 
   useEffect(() => () => request.current?.abort(), [])
   useEffect(() => { if (error) errorSummary.current?.focus() }, [error])
@@ -67,10 +80,21 @@ export function AuthPage({ mode }: { mode: 'register' | 'login' }) {
     try {
       if (isRegistration) {
         await registerPatient({ displayName, email, password }, controller.signal)
-        if (!controller.signal.aborted) navigate('/ingresar', { replace: true, state: { registered: true } })
+        if (!controller.signal.aborted) {
+          navigate('/ingresar', {
+            replace: true,
+            state: returnTo ? { registered: true, returnTo } : { registered: true },
+          })
+        }
       } else {
         const account = await session.signIn({ email, password }, controller.signal)
-        if (!controller.signal.aborted) navigate(roleNavigation[account.role].destination, { replace: true })
+        if (!controller.signal.aborted) {
+          const destination =
+            account.role === 'Patient' && returnTo
+              ? returnTo
+              : roleNavigation[account.role].destination
+          navigate(destination, { replace: true })
+        }
       }
     } catch (cause) {
       if (!controller.signal.aborted && !(cause instanceof DOMException && cause.name === 'AbortError')) {
@@ -103,7 +127,12 @@ export function AuthPage({ mode }: { mode: 'register' | 'login' }) {
       <section className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg">
         <h1 className="font-headline text-headline-md text-light-primary mb-gutter-md">{title}</h1>
         {user ? (
-          <Link className="text-light-secondary underline" to={roleNavigation[user.role].destination}>Continuar con mi sesión</Link>
+          <Link
+            className="text-light-secondary underline"
+            to={user.role === 'Patient' && returnTo ? returnTo : roleNavigation[user.role].destination}
+          >
+            Continuar con mi sesión
+          </Link>
         ) : (
           <>
             {registered && <p role="status" className="mb-4">Tu cuenta se creó. Ya podés ingresar.</p>}
@@ -120,7 +149,11 @@ export function AuthPage({ mode }: { mode: 'register' | 'login' }) {
               </fieldset>
             </form>
             <p className="mt-4 text-body-md">
-              <Link className="text-light-secondary underline" to={isRegistration ? '/ingresar' : '/registro'}>
+              <Link
+                className="text-light-secondary underline"
+                to={isRegistration ? '/ingresar' : '/registro'}
+                state={returnTo ? { returnTo } : undefined}
+              >
                 {isRegistration ? 'Ya tengo una cuenta' : 'Crear una cuenta de paciente'}
               </Link>
             </p>

@@ -1,9 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
+import { SessionProvider } from '../identity/SessionProvider'
 import { fetchProfessionalAvailability, fetchProfessionalProfile } from './api'
 import {
   buildBookingPath,
+  buildLoginRedirectPath,
   ProfessionalProfileDetails,
   ProfileStatusMessage,
   type AvailabilityState,
@@ -56,7 +58,9 @@ const sampleAvailability: PublicAvailability = {
 const renderDetails = (data: PublicProfessionalProfile, availabilityState?: AvailabilityState) =>
   renderToStaticMarkup(
     <MemoryRouter>
-      <ProfessionalProfileDetails profile={data} availabilityState={availabilityState} />
+      <SessionProvider>
+        <ProfessionalProfileDetails profile={data} availabilityState={availabilityState} />
+      </SessionProvider>
     </MemoryRouter>,
   )
 
@@ -97,11 +101,12 @@ it('muestra estado de error de disponibilidad sin ocultar la ficha del profesion
   expect(html).toContain('disabled=""')
 })
 
-it('construye la ruta de reserva hacia /reservar con professionalId e instantes UTC', () => {
+it('construye la ruta de reserva hacia /reservar y la redirección a /ingresar con returnTo', () => {
   const path = buildBookingPath(profile.id, sampleAvailability.days[0].slots[0])
   expect(path).toBe(
     `/reservar?professionalId=${encodeURIComponent(profile.id)}&startsAt=2026-12-08T12%3A00%3A00Z&endsAt=2026-12-08T12%3A30%3A00Z`,
   )
+  expect(buildLoginRedirectPath(path)).toBe(`/ingresar?returnTo=${encodeURIComponent(path)}`)
 })
 
 it('muestra estados con main y mantiene el mensaje de atención particular sin coberturas', () => {
