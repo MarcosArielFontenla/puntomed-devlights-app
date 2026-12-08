@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useSearchParams } from 'react-router'
 import { usePageTitle } from '../../../lib/usePageTitle'
 import { roleNavigation } from '../../identity/api'
 import { useSession } from '../../identity/SessionContext'
+import type { AuthSession } from '../../identity/session'
 import { fetchProfessionalAvailability, fetchProfessionalProfile } from '../../professionals/api'
 import { buildLoginRedirectPath } from '../../professionals/pages/ProfessionalProfile'
 import type { AvailableDay, AvailableSlot, PublicAvailability, PublicProfessionalProfile } from '../../professionals/types'
@@ -86,18 +87,20 @@ function BookingFlowShell({
 export function BookingFlowContent({
   profile,
   availability,
+  session,
   initialStartsAt = '',
 }: {
   profile: PublicProfessionalProfile
   availability: PublicAvailability
+  session: AuthSession
   initialStartsAt?: string
 }) {
-  const days = availability.days
+  const [days, setDays] = useState(availability.days)
 
   const initialMatch = useMemo(() => {
     if (!initialStartsAt) return null
     for (const day of days) {
-      const slot = day.slots.find((s) => s.startsAtUtc === initialStartsAt)
+      const slot = day.slots.find((s) => Date.parse(s.startsAtUtc) === Date.parse(initialStartsAt))
       if (slot) return { date: day.date, slot }
     }
     return null
@@ -106,11 +109,10 @@ export function BookingFlowContent({
   const [selectedDate, setSelectedDate] = useState<string>(() => initialMatch?.date ?? days[0]?.date ?? '')
   const [selectedStartsAt, setSelectedStartsAt] = useState<string>(() => initialMatch?.slot.startsAtUtc ?? '')
   const [step, setStep] = useState<number>(() => (initialMatch ? 3 : 1))
-  const [selectedModality, setSelectedModality] = useState<string>(() => {
-    if (profile.coverages.length > 0) return profile.coverages[0].name
-    if (profile.acceptsPrivateCare) return 'Consulta particular'
-    return 'A confirmar'
-  })
+  const [notice, setNotice] = useState(initialStartsAt && !initialMatch
+    ? 'El horario que elegiste antes de ingresar ya no está disponible. Elegí otro para continuar.' : '')
+  const [pending, setPending] = useState(false)
+  const [confirmationId, setConfirmationId] = useState('')
 
   const activeDay: AvailableDay | null = days.find((d) => d.date === selectedDate) ?? days[0] ?? null
   const activeSlots: AvailableSlot[] = activeDay?.slots ?? []
@@ -128,6 +130,45 @@ export function BookingFlowContent({
     }
   }
 
+  async function confirmBooking() {
+    if (!activeSlot || pending) return
+    setPending(true)
+    setNotice('')
+    try {
+      const response = await session.authorizedFetch('/api/appointments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ professionalId: profile.id, startsAtUtc: activeSlot.startsAtUtc }),
+      })
+      if (response.status === 409) {
+        setSelectedStartsAt('')
+        setStep(1)
+        setDays([])
+        setNotice('El horario seleccionado ya no está disponible. Elegí otro para continuar.')
+        try {
+          const latest = await fetchProfessionalAvailability(profile.id)
+          setDays(latest?.days ?? [])
+        } catch {
+          setNotice('El horario ya no está disponible y no pudimos actualizar la agenda. Volvé a la ficha para consultar los horarios.')
+        }
+        return
+      }
+      if (response.status === 403) {
+        setNotice('Necesitás una cuenta con perfil de paciente para confirmar el turno.')
+        return
+      }
+      if (response.status !== 201) throw new Error()
+      const receipt = await response.json()
+      if (typeof receipt?.id !== 'string' || !receipt.id) throw new Error()
+      setConfirmationId(receipt.id)
+      setStep(4)
+    } catch {
+      setNotice('No pudimos verificar la confirmación. Consultá la disponibilidad en la ficha antes de volver a intentar.')
+    } finally {
+      setPending(false)
+    }
+  }
+
   return (
     <main className="flex-1 max-w-[960px] w-full mx-auto px-page-margin py-gutter-xl flex flex-col gap-gutter-lg">
       {/* 4-Step Progress Stepper */}
@@ -140,7 +181,7 @@ export function BookingFlowContent({
             const stepNum = idx + 1
             const isCurrent = step === stepNum
             const isCompleted = step > stepNum
-            const isDisabled = step === 4 || (stepNum === 3 && !activeSlot) || stepNum === 4
+            const isDisabled = pending || step === 4 || (stepNum === 2 && !activeDay) || (stepNum === 3 && !activeSlot) || stepNum === 4
 
             return (
               <li key={label}>
@@ -186,6 +227,7 @@ export function BookingFlowContent({
           })}
         </ol>
       </nav>
+      {notice && <p role="alert" className="rounded border border-light-outline-variant p-gutter-md">{notice}</p>}
 
       {/* Preselected Professional Summary Header */}
       {step < 4 && (
@@ -391,7 +433,7 @@ export function BookingFlowContent({
             <button
               type="button"
               disabled={!activeSlot}
-              onClick={() => setStep(3)}
+              onClick={() => { setNotice(''); setStep(3) }}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
             >
               <span>Revisar y confirmar</span>
@@ -403,7 +445,6 @@ export function BookingFlowContent({
         </section>
       )}
 
-      {/* Step 3: Static Review Preview */}
       {step === 3 && activeDay && activeSlot && (
         <section className="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
           <div>
@@ -411,7 +452,7 @@ export function BookingFlowContent({
               3. Revisá los datos de tu turno
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Vista previa de tu selección. La confirmación efectiva del turno estará disponible próximamente.
+              Verificá el lugar y el horario antes de confirmar la reserva.
             </p>
           </div>
 
@@ -440,34 +481,17 @@ export function BookingFlowContent({
             </div>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <span className="font-label text-label-md text-light-on-surface-variant">
-              Modalidad de atención (vista previa)
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {[
-                ...profile.coverages.map((c) => c.name),
-                ...(profile.acceptsPrivateCare ? ['Consulta particular'] : []),
-              ].map((modality) => (
-                <button
-                  key={modality}
-                  type="button"
-                  onClick={() => setSelectedModality(modality)}
-                  className={`px-3.5 py-2 rounded font-label text-label-lg cursor-pointer transition-colors ${
-                    selectedModality === modality
-                      ? 'border-2 border-light-secondary bg-soft-mint text-on-soft-mint'
-                      : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-primary'
-                  }`}
-                >
-                  {modality}
-                </button>
-              ))}
-            </div>
-          </div>
+          <p className="font-body text-body-md text-light-on-surface-variant">
+            Modalidades de atención del profesional: {[
+              ...profile.coverages.map((coverage) => coverage.name),
+              ...(profile.acceptsPrivateCare ? ['Consulta particular'] : []),
+            ].join(', ') || 'Consultá con el establecimiento'}.
+          </p>
 
           <div className="flex items-center justify-between pt-gutter-md border-t border-light-surface-container">
             <button
               type="button"
+              disabled={pending}
               onClick={() => setStep(2)}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded border border-light-outline-variant text-light-primary font-label text-label-lg hover:bg-soft-blue cursor-pointer whitespace-nowrap"
             >
@@ -478,10 +502,11 @@ export function BookingFlowContent({
             </button>
             <button
               type="button"
-              onClick={() => setStep(4)}
+              disabled={pending}
+              onClick={confirmBooking}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container cursor-pointer whitespace-nowrap"
             >
-              <span>Confirmar turno (vista previa)</span>
+              <span>{pending ? 'Confirmando…' : 'Confirmar turno'}</span>
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 arrow_forward
               </span>
@@ -490,7 +515,6 @@ export function BookingFlowContent({
         </section>
       )}
 
-      {/* Step 4: Static Confirmation Preview */}
       {step === 4 && activeDay && activeSlot && (
         <section className="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-md">
           <span
@@ -500,25 +524,15 @@ export function BookingFlowContent({
             <span className="material-symbols-outlined text-[32px]">event_available</span>
           </span>
           <h1 className="font-headline text-headline-md text-light-primary">
-            Vista previa de reserva
+            Turno confirmado
           </h1>
           <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
-            Seleccionaste el turno con <span className="font-semibold text-light-on-surface">{profile.name}</span> para el{' '}
+            Reservaste el turno con <span className="font-semibold text-light-on-surface">{profile.name}</span> para el{' '}
             <span className="font-semibold text-light-on-surface">{formatFullDay(activeDay.date)}</span> a las{' '}
-            <span className="font-mono font-semibold text-light-primary">{activeSlot.localStartTime} hs</span> ({selectedModality}).
-            La confirmación real del turno estará disponible próximamente.
+            <span className="font-mono font-semibold text-light-primary">{activeSlot.localStartTime} hs</span> (hora argentina).
           </p>
+          <p>Código de reserva: {confirmationId}</p>
           <div className="flex flex-wrap justify-center gap-gutter-sm pt-2">
-            <button
-              type="button"
-              onClick={() => setStep(3)}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded border border-light-outline-variant text-light-primary font-label text-label-lg hover:bg-soft-blue cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                arrow_back
-              </span>
-              <span>Volver a revisar</span>
-            </button>
             <Link
               to={`/profesionales/${profile.id}`}
               className="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container"
@@ -534,7 +548,7 @@ export function BookingFlowContent({
 
 export function BookingFlowPage() {
   usePageTitle('Reservar turno')
-  const { user } = useSession()
+  const { user, session } = useSession()
   const location = useLocation()
   const [searchParams] = useSearchParams()
   const professionalId = searchParams.get('professionalId')?.trim() ?? ''
@@ -681,6 +695,8 @@ export function BookingFlowPage() {
   return (
     <BookingFlowShell backTo={backTo}>
       <BookingFlowContent
+        key={`${user.userId}:${professionalId}:${initialStartsAt}`}
+        session={session}
         profile={state.profile}
         availability={state.availability}
         initialStartsAt={initialStartsAt}

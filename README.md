@@ -204,6 +204,8 @@ npm run build
 
 `npm run test` ejecuta Vitest una vez. GitHub Actions reproduce estas verificaciones por cada PR y cada push a la rama predeterminada.
 
+Para probar la competencia por un turno, configurá `PUNTOMED_BOOKING_API_TEST_CONNECTION` con la conexión a una base PostgreSQL de prueba llamada `puntomed_booking_api_test` en `127.0.0.1`, en un puerto distinto del de desarrollo (55432). Desde `backend/`, ejecutá `dotnet test --filter FullyQualifiedName~BookingApiTests`. La prueba aplica las migraciones, registra dos pacientes y comprueba que dos solicitudes simultáneas dejan una sola reserva confirmada. La conexión es opcional para el resto de la suite.
+
 ## PostgreSQL de desarrollo
 
 Para trabajar en datos, cada integrante levanta PostgreSQL 17 en su máquina. El health y sus pruebas siguen funcionando sin base. Con Docker y Docker Compose v2 o posterior en ejecución, usar desde la raíz:
