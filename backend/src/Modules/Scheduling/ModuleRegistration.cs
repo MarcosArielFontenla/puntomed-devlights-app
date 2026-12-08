@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using PuntoMed.Modules.Scheduling.Application;
 using PuntoMed.Modules.Scheduling.Infrastructure;
 
@@ -20,7 +21,10 @@ public static class ModuleRegistration
                 postgres.MigrationsHistoryTable("__EFMigrationsHistory", SchedulingDbContext.Schema));
         });
 
+        services.TryAddSingleton(TimeProvider.System);
+
         return services.AddScoped<IWeeklyScheduleStore, EfWeeklyScheduleStore>()
-            .AddScoped<ProfessionalWeeklyScheduleService>();
+            .AddScoped<ProfessionalWeeklyScheduleService>()
+            .AddScoped<PublicAvailabilityService>();
     }
 }

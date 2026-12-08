@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router'
+import { BookingFlowPage } from '../features/appointments/pages/BookingFlowPage'
 import { CenterDetailPage } from '../features/directory/pages/CenterDetailPage'
 import { CentersPage } from '../features/directory/pages/CentersPage'
 import { AuthPage } from '../features/identity/AuthPage'
@@ -29,13 +30,13 @@ export function App() {
 
           {/* Pantallas de otras issues */}
           <Route path="/profesionales" element={<ComingSoon title="Buscar profesionales" />} />
-          <Route path="/reservar" element={<ComingSoon title="Reservar turno" />} />
           <Route path="/mis-turnos" element={<ComingSoon title="Mis turnos" />} />
           <Route path="/ingresar" element={<AuthPage key="login" mode="login" />} />
           <Route path="/registro" element={<AuthPage key="register" mode="register" />} />
 
           <Route path="*" element={<NotFound />} />
         </Route>
+        <Route path="/reservar" element={<BookingFlowPage />} />
       </Routes>
     </SessionProvider>
   )

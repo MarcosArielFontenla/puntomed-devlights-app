@@ -186,4 +186,34 @@ describe('Identity forms and navigation', () => {
     expect(container.querySelector('a[href="/ingresar"]')).not.toBeNull()
     expect(container.querySelector('nav[aria-label="Navegación móvil"]')).toBeNull()
   })
+
+  it('redirecciona al returnTo interno tras ingresar como Paciente', async () => {
+    const returnTo = '/reservar?professionalId=prof-1&startsAt=2026-12-08T12%3A00%3A00Z'
+    const expiresAtUtc = new Date(Date.now() + 60000).toISOString()
+    fetchApi
+      .mockResolvedValueOnce(Response.json({ tokenType: 'Bearer', accessToken: 'tok', expiresAtUtc }))
+      .mockResolvedValueOnce(Response.json({ userId: 'u1', role: 'Patient', patientId: 'p1' }))
+      .mockImplementation(async (url: string) => Response.json(url.endsWith('/health') ? { status: 'ok' } : null, { status: url.endsWith('/health') ? 200 : 404 }))
+
+    await render(`/ingresar?returnTo=${encodeURIComponent(returnTo)}`)
+    input('email', 'paciente@example.test')
+    input('password', 'contraseña')
+    await submit()
+    expect(container.textContent).toContain('Profesional no disponible')
+  })
+
+  it('ignora destinos returnTo externos inseguros tras ingresar como Paciente', async () => {
+    const expiresAtUtc = new Date(Date.now() + 60000).toISOString()
+    fetchApi
+      .mockResolvedValueOnce(Response.json({ tokenType: 'Bearer', accessToken: 'tok', expiresAtUtc }))
+      .mockResolvedValueOnce(Response.json({ userId: 'u1', role: 'Patient', patientId: 'p1' }))
+      .mockImplementation(async (url: string) => Response.json(url.endsWith('/health') ? { status: 'ok' } : []))
+
+    await render('/ingresar?returnTo=//evil.example')
+    input('email', 'paciente@example.test')
+    input('password', 'contraseña')
+    await submit()
+    const desktop = [...container.querySelectorAll('header a')].find((link) => link.textContent === 'Paciente')
+    expect(desktop?.getAttribute('href')).toBe('/centros')
+  })
 })

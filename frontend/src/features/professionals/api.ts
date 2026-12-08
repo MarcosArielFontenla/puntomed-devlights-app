@@ -3,6 +3,7 @@ import { IdentityError } from '../identity/api'
 import type { AuthSession } from '../identity/session'
 import type {
   MyProfessionalProfile,
+  PublicAvailability,
   PublicProfessionalProfile,
   UpdateMyProfessionalProfileRequest,
 } from './types'
@@ -124,6 +125,16 @@ export async function fetchProfessionalProfile(
   signal?: AbortSignal,
 ): Promise<PublicProfessionalProfile | null> {
   return getJson<PublicProfessionalProfile>(`/api/professionals/${encodeURIComponent(id)}`, signal)
+}
+
+export async function fetchProfessionalAvailability(
+  id: string,
+  signal?: AbortSignal,
+): Promise<PublicAvailability | null> {
+  return getJson<PublicAvailability>(
+    `/api/professionals/${encodeURIComponent(id)}/availability`,
+    signal,
+  )
 }
 
 export async function fetchMyProfessionalProfile(
