@@ -58,7 +58,9 @@ builder.Services.AddDirectoryModule(connectionString);
 builder.Services.AddProfessionalsModule(connectionString);
 builder.Services.AddSchedulingModule(connectionString);
 builder.Services.AddScoped<IScheduleProfessionalLookup, ScheduleProfessionalLookup>();
-builder.Services.AddAppointmentsModule();
+builder.Services.AddScoped<IPublicProfessionalVisibilityLookup, PublicProfessionalVisibilityLookup>();
+builder.Services.AddScoped<IProfessionalOccupancyLookup, ProfessionalOccupancyLookup>();
+builder.Services.AddAppointmentsModule(connectionString);
 if (!provisionIdentity)
 {
     builder.Services.AddIdentityAuthentication();
