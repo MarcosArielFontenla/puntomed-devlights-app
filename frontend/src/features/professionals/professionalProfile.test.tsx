@@ -1,9 +1,14 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
-import { fetchProfessionalProfile } from './api'
-import { ProfessionalProfileDetails, ProfileStatusMessage } from './pages/ProfessionalProfile'
-import type { PublicProfessionalProfile } from './types'
+import { fetchProfessionalAvailability, fetchProfessionalProfile } from './api'
+import {
+  buildBookingPath,
+  ProfessionalProfileDetails,
+  ProfileStatusMessage,
+  type AvailabilityState,
+} from './pages/ProfessionalProfile'
+import type { PublicAvailability, PublicProfessionalProfile } from './types'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -24,15 +29,39 @@ const profile: PublicProfessionalProfile = {
   coverages: [{ id: 'coverage-1', name: 'Cobertura Demo' }],
 }
 
-const renderDetails = (data: PublicProfessionalProfile) =>
+const sampleAvailability: PublicAvailability = {
+  professionalId: profile.id,
+  timeZone: 'America/Argentina/Buenos_Aires',
+  days: [
+    {
+      date: '2026-12-08',
+      slots: [
+        {
+          startsAtUtc: '2026-12-08T12:00:00Z',
+          endsAtUtc: '2026-12-08T12:30:00Z',
+          localStartTime: '09:00',
+          localEndTime: '09:30',
+        },
+        {
+          startsAtUtc: '2026-12-08T12:30:00Z',
+          endsAtUtc: '2026-12-08T13:00:00Z',
+          localStartTime: '09:30',
+          localEndTime: '10:00',
+        },
+      ],
+    },
+  ],
+}
+
+const renderDetails = (data: PublicProfessionalProfile, availabilityState?: AvailabilityState) =>
   renderToStaticMarkup(
     <MemoryRouter>
-      <ProfessionalProfileDetails profile={data} />
+      <ProfessionalProfileDetails profile={data} availabilityState={availabilityState} />
     </MemoryRouter>,
   )
 
-it('muestra los datos del contrato real, breadcrumb y enlace al establecimiento', () => {
-  const html = renderDetails(profile)
+it('muestra los datos del contrato real y disponibilidad sin preselección inicial', () => {
+  const html = renderDetails(profile, { status: 'ready', availability: sampleAvailability })
   expect(html).toContain('Dra. Ana Ejemplo')
   expect(html).toContain('Clínica médica')
   expect(html).toContain('Centro de Salud Demo')
@@ -46,13 +75,39 @@ it('muestra los datos del contrato real, breadcrumb y enlace al establecimiento'
   expect(html).toContain('href="/profesionales?esp=Cl%C3%ADnica%20m%C3%A9dica"')
   expect(html).toContain('href="/centros/establishment-1"')
   expect(html).toContain('Disponibilidad de turnos')
-  expect(html).toContain('aria-label="Ruta de navegación"')
+  expect(html).toContain('2 libres')
+  expect(html).toContain('Seleccioná un día para ver los horarios disponibles.')
+  expect(html).toContain('Reservar turno')
   expect(html).toContain('disabled=""')
+})
+
+it('muestra estado vacío y deshabilita reservar cuando no hay horarios disponibles', () => {
+  const html = renderDetails(profile, {
+    status: 'ready',
+    availability: { ...sampleAvailability, days: [] },
+  })
+  expect(html).toContain('no tiene horarios disponibles en los próximos días')
+  expect(html).toContain('disabled=""')
+})
+
+it('muestra estado de error de disponibilidad sin ocultar la ficha del profesional', () => {
+  const html = renderDetails(profile, { status: 'error' })
+  expect(html).toContain('Dra. Ana Ejemplo')
+  expect(html).toContain('No pudimos cargar los horarios disponibles en este momento')
+  expect(html).toContain('disabled=""')
+})
+
+it('construye la ruta de reserva hacia /reservar con professionalId e instantes UTC', () => {
+  const path = buildBookingPath(profile.id, sampleAvailability.days[0].slots[0])
+  expect(path).toBe(
+    `/reservar?professionalId=${encodeURIComponent(profile.id)}&startsAt=2026-12-08T12%3A00%3A00Z&endsAt=2026-12-08T12%3A30%3A00Z`,
+  )
 })
 
 it('muestra estados con main y mantiene el mensaje de atención particular sin coberturas', () => {
   const detailHtml = renderDetails({ ...profile, coverages: [] })
   expect(detailHtml).toContain('Consulta particular')
+  expect(detailHtml).toContain('Consultando horarios disponibles…')
 
   const loadingHtml = renderToStaticMarkup(
     <MemoryRouter><ProfileStatusMessage status="loading" /></MemoryRouter>,
@@ -78,4 +133,24 @@ it('consulta el perfil solicitado a la API y traduce el 404 a perfil ausente', a
   expect(result).toBeNull()
   expect(fetchMock).toHaveBeenCalledOnce()
   expect(String(fetchMock.mock.calls[0][0])).toContain(`/api/professionals/${profile.id}`)
+})
+
+it('consulta la disponibilidad pública del profesional y traduce 404 a null', async () => {
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify(sampleAvailability), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+  vi.stubGlobal('fetch', fetchMock)
+
+  const availability = await fetchProfessionalAvailability(profile.id)
+  expect(availability).toEqual(sampleAvailability)
+  expect(String(fetchMock.mock.calls[0][0])).toContain(`/api/professionals/${profile.id}/availability`)
+
+  const missing = await fetchProfessionalAvailability(profile.id)
+  expect(missing).toBeNull()
 })

@@ -26,3 +26,21 @@ export type UpdateMyProfessionalProfileRequest = {
   acceptsPrivateCare: boolean
   coverageIds: string[]
 }
+
+export type AvailableSlot = {
+  startsAtUtc: string
+  endsAtUtc: string
+  localStartTime: string
+  localEndTime: string
+}
+
+export type AvailableDay = {
+  date: string
+  slots: AvailableSlot[]
+}
+
+export type PublicAvailability = {
+  professionalId: string
+  timeZone: string
+  days: AvailableDay[]
+}

@@ -1,24 +1,52 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { fetchProfessionalProfile } from '../api'
-import type { PublicProfessionalProfile } from '../types'
+import { Link, useNavigate, useParams } from 'react-router'
+import { fetchProfessionalAvailability, fetchProfessionalProfile } from '../api'
+import type { AvailableDay, AvailableSlot, PublicAvailability, PublicProfessionalProfile } from '../types'
 
 export type ProfileStatus = 'loading' | 'not-found' | 'error'
 
-const STATIC_DAYS = [
-  { shortLabel: 'Lun 16', fullLabel: 'lunes 16 de diciembre', freeCount: 3 },
-  { shortLabel: 'Mar 17', fullLabel: 'martes 17 de diciembre', freeCount: 2 },
-  { shortLabel: 'Mié 18', fullLabel: 'miércoles 18 de diciembre', freeCount: 4 },
-]
+export type AvailabilityState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'ready'; availability: PublicAvailability }
 
-const STATIC_SLOTS = [
-  { time: '09:00', available: false },
-  { time: '09:30', available: true },
-  { time: '10:00', available: true },
-  { time: '10:30', available: true },
-  { time: '11:00', available: false },
-  { time: '11:30', available: true },
-]
+const ARGENTINA_TIME_ZONE = 'America/Argentina/Buenos_Aires'
+
+const shortDayFormatter = new Intl.DateTimeFormat('es-AR', {
+  weekday: 'short',
+  day: 'numeric',
+  timeZone: ARGENTINA_TIME_ZONE,
+})
+
+const fullDayFormatter = new Intl.DateTimeFormat('es-AR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: ARGENTINA_TIME_ZONE,
+})
+
+function parseCalendarDate(dateStr: string): Date {
+  const [year, month, day] = dateStr.split('-').map(Number)
+  return new Date(Date.UTC(year, (month || 1) - 1, day || 1, 12, 0, 0))
+}
+
+function formatShortDay(dateStr: string): string {
+  const formatted = shortDayFormatter.format(parseCalendarDate(dateStr)).replace('.', '')
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1)
+}
+
+function formatFullDay(dateStr: string): string {
+  return fullDayFormatter.format(parseCalendarDate(dateStr))
+}
+
+export function buildBookingPath(professionalId: string, slot: AvailableSlot): string {
+  const params = new URLSearchParams({
+    professionalId,
+    startsAt: slot.startsAtUtc,
+    endsAt: slot.endsAtUtc,
+  })
+  return `/reservar?${params.toString()}`
+}
 
 export function ProfileStatusMessage({ status }: { status: ProfileStatus }) {
   const message = {
@@ -44,10 +72,44 @@ export function ProfileStatusMessage({ status }: { status: ProfileStatus }) {
   )
 }
 
-export function ProfessionalProfileDetails({ profile }: { profile: PublicProfessionalProfile }) {
-  const [selectedDayIndex, setSelectedDayIndex] = useState(0)
-  const [selectedTime, setSelectedTime] = useState('10:30')
-  const day = STATIC_DAYS[selectedDayIndex]
+export function ProfessionalProfileDetails({
+  profile,
+  availabilityState = { status: 'loading' },
+}: {
+  profile: PublicProfessionalProfile
+  availabilityState?: AvailabilityState
+}) {
+  const navigate = useNavigate()
+  const days: AvailableDay[] =
+    availabilityState.status === 'ready' ? availabilityState.availability.days : []
+
+  const [selectedDate, setSelectedDate] = useState('')
+  const [selectedSlotStartUtc, setSelectedSlotStartUtc] = useState('')
+
+  const activeDay = days.find((d) => d.date === selectedDate) ?? null
+  const activeSlots = activeDay?.slots ?? []
+  const activeSlot =
+    activeSlots.find((s) => s.startsAtUtc === selectedSlotStartUtc) ?? null
+
+  const handleSelectDay = (day: AvailableDay) => {
+    setSelectedDate(day.date)
+    setSelectedSlotStartUtc('')
+  }
+
+  const handleReserve = () => {
+    if (!activeDay || !activeSlot) return
+    navigate(buildBookingPath(profile.id, activeSlot), {
+      state: {
+        professionalId: profile.id,
+        professionalName: profile.name,
+        date: activeDay.date,
+        startsAtUtc: activeSlot.startsAtUtc,
+        endsAtUtc: activeSlot.endsAtUtc,
+        localStartTime: activeSlot.localStartTime,
+        localEndTime: activeSlot.localEndTime,
+      },
+    })
+  }
 
   return (
     <main className="flex-1 max-w-[1280px] w-full mx-auto px-page-margin py-gutter-xl">
@@ -143,63 +205,118 @@ export function ProfessionalProfileDetails({ profile }: { profile: PublicProfess
           <div className="flex items-center justify-between border-b border-light-surface-container pb-3">
             <div>
               <h2 className="font-headline text-title-lg text-light-primary">Disponibilidad de turnos</h2>
-              <p className="font-body text-body-sm text-light-on-surface-variant">Vista de ejemplo · agenda próximamente</p>
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Turnos de 30 minutos · horario argentino (UTC-3)
+              </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-gutter-sm">
-            {STATIC_DAYS.map((staticDay, index) => {
-              const isSelected = index === selectedDayIndex
-              return (
-                <button
-                  key={staticDay.fullLabel}
-                  type="button"
-                  onClick={() => { setSelectedDayIndex(index); setSelectedTime('10:30') }}
-                  aria-pressed={isSelected}
-                  className={`p-2.5 rounded text-center cursor-pointer transition-colors duration-state-change ${isSelected ? 'border-2 border-light-secondary bg-soft-mint' : 'border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary'}`}
-                >
-                  <span className={`block font-label text-label-md ${isSelected ? 'text-on-soft-mint' : 'text-light-on-surface'}`}>{staticDay.shortLabel}</span>
-                  <span className={`block font-body text-body-sm tabular-nums ${isSelected ? 'text-light-secondary' : 'text-light-on-surface-variant'}`}>{staticDay.freeCount} libres</span>
-                </button>
-              )
-            })}
-          </div>
+          {availabilityState.status === 'loading' && (
+            <div aria-live="polite" className="py-4">
+              <p role="status" className="font-body text-body-sm text-light-on-surface-variant">
+                Consultando horarios disponibles…
+              </p>
+            </div>
+          )}
 
-          <div className="flex flex-col gap-2">
-            <span className="font-label text-label-md text-light-on-surface-variant">Horarios para el {day.fullLabel}:</span>
-            <div className="grid grid-cols-3 gap-gutter-sm">
-              {STATIC_SLOTS.map((slot) => {
-                const isSelected = slot.available && selectedTime === slot.time
-                return (
-                  <button
-                    key={slot.time}
-                    type="button"
-                    disabled={!slot.available}
-                    onClick={() => setSelectedTime(slot.time)}
-                    className={!slot.available
-                      ? 'py-2 rounded bg-light-surface-container text-light-on-surface-variant font-mono text-mono-md line-through cursor-not-allowed tabular-nums'
-                      : `py-2 rounded font-mono text-mono-md tabular-nums cursor-pointer transition-colors duration-state-change ${isSelected ? 'border-2 border-light-secondary bg-soft-mint text-on-soft-mint font-semibold' : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-primary hover:border-light-secondary hover:bg-soft-mint'}`}
-                  >
-                    {slot.time}
-                  </button>
-                )
-              })}
+          {availabilityState.status === 'error' && (
+            <div aria-live="polite" className="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md">
+              <p role="status" className="font-body text-body-sm text-light-on-surface-variant">
+                No pudimos cargar los horarios disponibles en este momento. Intentá nuevamente más tarde.
+              </p>
             </div>
-            <div className="flex flex-wrap items-center gap-gutter-md pt-1 font-body text-body-sm text-light-on-surface-variant">
-              <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded border border-light-outline-variant bg-light-surface-container-lowest" />Disponible</span>
-              <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded border-2 border-light-secondary bg-soft-mint" />Seleccionado</span>
-              <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-light-surface-container" />No disponible</span>
+          )}
+
+          {availabilityState.status === 'ready' && days.length === 0 && (
+            <div aria-live="polite" className="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md">
+              <p role="status" className="font-body text-body-sm text-light-on-surface-variant">
+                Este profesional no tiene horarios disponibles en los próximos días.
+              </p>
             </div>
-          </div>
+          )}
+
+          {availabilityState.status === 'ready' && days.length > 0 && (
+            <>
+              <div className="grid grid-cols-3 gap-gutter-sm">
+                {days.map((day) => {
+                  const isSelected = day.date === activeDay?.date
+                  return (
+                    <button
+                      key={day.date}
+                      type="button"
+                      onClick={() => handleSelectDay(day)}
+                      aria-pressed={isSelected}
+                      className={`p-2.5 rounded text-center cursor-pointer transition-colors duration-state-change ${
+                        isSelected
+                          ? 'border-2 border-light-secondary bg-soft-mint'
+                          : 'border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary'
+                      }`}
+                    >
+                      <span className={`block font-label text-label-md ${isSelected ? 'text-on-soft-mint' : 'text-light-on-surface'}`}>
+                        {formatShortDay(day.date)}
+                      </span>
+                      <span className={`block font-body text-body-sm tabular-nums ${isSelected ? 'text-light-secondary' : 'text-light-on-surface-variant'}`}>
+                        {day.slots.length} {day.slots.length === 1 ? 'libre' : 'libres'}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {activeDay ? (
+                <div className="flex flex-col gap-2">
+                  <span className="font-label text-label-md text-light-on-surface-variant">
+                    Horarios para el {formatFullDay(activeDay.date)}:
+                  </span>
+                  <div className="grid grid-cols-3 gap-gutter-sm">
+                    {activeSlots.map((slot) => {
+                      const isSelected = activeSlot?.startsAtUtc === slot.startsAtUtc
+                      return (
+                        <button
+                          key={slot.startsAtUtc}
+                          type="button"
+                          onClick={() => setSelectedSlotStartUtc(slot.startsAtUtc)}
+                          aria-pressed={isSelected}
+                          className={`py-2 rounded font-mono text-mono-md tabular-nums cursor-pointer transition-colors duration-state-change ${
+                            isSelected
+                              ? 'border-2 border-light-secondary bg-soft-mint text-on-soft-mint font-semibold'
+                              : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-primary hover:border-light-secondary hover:bg-soft-mint'
+                          }`}
+                        >
+                          {slot.localStartTime}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-gutter-md pt-1 font-body text-body-sm text-light-on-surface-variant">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-3 h-3 rounded border border-light-outline-variant bg-light-surface-container-lowest" />
+                      Disponible
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-3 h-3 rounded border-2 border-light-secondary bg-soft-mint" />
+                      Seleccionado
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  Seleccioná un día para ver los horarios disponibles.
+                </p>
+              )}
+            </>
+          )}
 
           <button
             type="button"
-            disabled
-            title="La reserva estará disponible próximamente"
-            className="w-full inline-flex items-center justify-center gap-gutter-sm px-5 py-3 rounded bg-light-primary text-light-on-primary font-label text-label-lg opacity-50 cursor-not-allowed"
+            disabled={!activeSlot}
+            onClick={handleReserve}
+            className={`w-full inline-flex items-center justify-center gap-gutter-sm px-5 py-3 rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ${
+              activeSlot ? 'hover:bg-light-primary-container cursor-pointer' : 'opacity-50 cursor-not-allowed'
+            }`}
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_add_on</span>
-            <span>Reservar turno próximamente</span>
+            <span>Reservar turno</span>
           </button>
         </aside>
       </div>
@@ -211,11 +328,13 @@ export function ProfessionalProfile() {
   const { id = '' } = useParams()
   const [profile, setProfile] = useState<PublicProfessionalProfile | null>(null)
   const [status, setStatus] = useState<ProfileStatus>('loading')
+  const [availabilityState, setAvailabilityState] = useState<AvailabilityState>({ status: 'loading' })
 
   useEffect(() => {
     const controller = new AbortController()
     setProfile(null)
     setStatus('loading')
+    setAvailabilityState({ status: 'loading' })
 
     fetchProfessionalProfile(id, controller.signal).then(
       (result) => {
@@ -233,9 +352,30 @@ export function ProfessionalProfile() {
       },
     )
 
+    fetchProfessionalAvailability(id, controller.signal).then(
+      (availability) => {
+        if (controller.signal.aborted) return
+        setAvailabilityState({
+          status: 'ready',
+          availability: availability ?? {
+            professionalId: id,
+            timeZone: ARGENTINA_TIME_ZONE,
+            days: [],
+          },
+        })
+      },
+      (error: unknown) => {
+        if (controller.signal.aborted) return
+        if (error instanceof DOMException && error.name === 'AbortError') return
+        setAvailabilityState({ status: 'error' })
+      },
+    )
+
     return () => controller.abort()
   }, [id])
 
-  if (profile) return <ProfessionalProfileDetails profile={profile} />
+  if (profile) {
+    return <ProfessionalProfileDetails profile={profile} availabilityState={availabilityState} />
+  }
   return <ProfileStatusMessage status={status} />
 }
