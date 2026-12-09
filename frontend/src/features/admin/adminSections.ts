@@ -1,8 +1,11 @@
 import type { ComponentType } from 'react'
-import { AdminPublicationPage } from '../professionals/pages/AdminPublicationPage'
 
-type AdminSection = { path: string; label: string; Page: ComponentType }
+export type AdminSection = { path: string; label: string; Page: ComponentType }
 
-export const adminSections: AdminSection[] = [
-  { path: 'profesionales', label: 'Profesionales', Page: AdminPublicationPage },
-]
+// Cada módulo registra su página junto con la funcionalidad que implementa.
+const sections = import.meta.glob<AdminSection>('../*/adminSection.ts', {
+  eager: true,
+  import: 'default',
+})
+
+export const adminSections = Object.values(sections).sort((a, b) => a.path.localeCompare(b.path))
