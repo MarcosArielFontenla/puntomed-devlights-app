@@ -21,6 +21,7 @@ public static class ModuleRegistration
         });
 
         return services.AddScoped<IAppointmentOccupancyReader, EfAppointmentOccupancyReader>()
+            .AddScoped<PatientAppointments>()
             .AddScoped<BookingService>();
     }
 }

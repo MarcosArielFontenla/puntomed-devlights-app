@@ -40,6 +40,10 @@ export function PublicHeader() {
     focusTarget?.focus()
   }
 
+  const navigation = user?.role === 'Patient'
+    ? [...items, { to: '/mis-turnos', label: 'Mis turnos', end: true }]
+    : items
+
   return (
     <header className="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant">
       <div className="max-w-[1280px] mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
@@ -57,7 +61,7 @@ export function PublicHeader() {
 
         {/* Navegación de escritorio */}
         <nav aria-label="Navegación principal" className="hidden lg:flex items-center gap-gutter-lg">
-          {items.map((item) => (
+          {navigation.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className={desktopLink}>
               {item.label}
             </NavLink>
@@ -111,7 +115,7 @@ export function PublicHeader() {
           aria-label="Navegación móvil"
           className="lg:hidden border-t border-light-outline-variant bg-light-surface-container-lowest px-page-margin py-3 flex flex-col gap-1"
         >
-          {items.map((item) => (
+          {navigation.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

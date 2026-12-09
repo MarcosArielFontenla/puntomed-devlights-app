@@ -532,6 +532,7 @@ export function BookingFlowContent({
             <span className="font-mono font-semibold text-light-primary">{activeSlot.localStartTime} hs</span> (hora argentina).
           </p>
           <p>Código de reserva: {confirmationId}</p>
+          <Link to="/mis-turnos" className="text-light-primary underline">Ver mis turnos</Link>
           <div className="flex flex-wrap justify-center gap-gutter-sm pt-2">
             <Link
               to={`/profesionales/${profile.id}`}
