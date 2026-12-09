@@ -37,6 +37,7 @@ public static class ModuleRegistration
 
         return services.AddScoped<IdentityProvisioner>()
             .AddScoped<PatientRegistrationService>()
+            .AddScoped<PatientNames>()
             .AddScoped<AccountLoginService>()
             .AddScoped<CurrentAccountService>();
     }
