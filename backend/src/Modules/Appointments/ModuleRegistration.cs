@@ -9,6 +9,7 @@ public static class ModuleRegistration
 {
     public static IServiceCollection AddAppointmentsModule(this IServiceCollection services, string? connectionString = null)
     {
+        services.AddScoped<ProfessionalAgenda>();
         services.AddDbContext<AppointmentsDbContext>(options =>
         {
             if (string.IsNullOrWhiteSpace(connectionString))

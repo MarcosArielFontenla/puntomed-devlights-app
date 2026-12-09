@@ -22,7 +22,7 @@ using Xunit;
 
 namespace PuntoMed.Tests.Appointments;
 
-public sealed class BookingApiTests(FictionalJwtApiFactory factory) : IClassFixture<FictionalJwtApiFactory>
+public sealed partial class BookingApiTests(FictionalJwtApiFactory factory) : IClassFixture<FictionalJwtApiFactory>
 {
     internal const string ConnectionVariable = "PUNTOMED_BOOKING_API_TEST_CONNECTION";
 

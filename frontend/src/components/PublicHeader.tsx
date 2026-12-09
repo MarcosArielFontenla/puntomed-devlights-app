@@ -32,7 +32,7 @@ export function PublicHeader() {
   const { session, user } = useSession()
   const role = user && roleNavigation[user.role]
   const items = user?.role === 'Professional'
-    ? [...NAV_ITEMS, { to: schedulePath, label: 'Mis horarios', end: true }]
+    ? [...NAV_ITEMS, { to: schedulePath, label: 'Mis horarios', end: true }, { to: '/profesional/agenda', label: 'Mi agenda', end: true }]
     : NAV_ITEMS
   const logout = (focusTarget: HTMLElement | null) => {
     session.logout()
