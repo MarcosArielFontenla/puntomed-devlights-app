@@ -12,9 +12,12 @@ public sealed class Professional
     public string Name { get; init; } = string.Empty;
     public string Contact { get; set; } = string.Empty;
     public bool AcceptsPrivateCare { get; set; }
-    public bool IsPublished { get; init; }
+    private bool isPublished;
+    public bool IsPublished { get => isPublished; init => isPublished = value; }
     public bool IsActive { get; init; } = true;
     public ICollection<ProfessionalCoverage> Coverages { get; init; } = new List<ProfessionalCoverage>();
+
+    public void SetPublished(bool published) => isPublished = published;
 
     public void UpdateOwnProfile(string contact, Guid specialtyId, Guid establishmentId, bool acceptsPrivateCare)
     {
