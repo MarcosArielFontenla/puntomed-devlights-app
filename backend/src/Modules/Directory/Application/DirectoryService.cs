@@ -63,7 +63,7 @@ public sealed class DirectoryService : IDirectoryService
     {
         return await _db.Establishments
             .AsNoTracking()
-            .Where(e => e.IsActive)              
+            .Where(e => e.IsActive && e.Locality.IsActive)
             .OrderBy(e => e.Name)                // se ordena ANTES de proyectar
             .Select(ToDto)
             .ToListAsync(ct);
@@ -74,7 +74,7 @@ public sealed class DirectoryService : IDirectoryService
         // Un establecimiento inactivo se comporta como inexistente (null => 404)
         return await _db.Establishments
             .AsNoTracking()
-            .Where(e => e.Id == id && e.IsActive)
+            .Where(e => e.Id == id && e.IsActive && e.Locality.IsActive)
             .Select(ToDto)
             .FirstOrDefaultAsync(ct);
     }

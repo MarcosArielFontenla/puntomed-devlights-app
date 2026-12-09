@@ -4,7 +4,7 @@ namespace PuntoMed.Modules.Directory.Domain;
 /// Cobertura médica (obra social / prepaga). Solo es un catálogo informativo:
 /// no se valida ninguna afiliación.
 /// </summary>
-public class Coverage
+public class Coverage : IAdminCatalogEntry
 {
     public Guid Id { get; set; }
 

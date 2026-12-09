@@ -17,6 +17,7 @@ public static class DirectoryModule
         this IServiceCollection services,
         string? connectionString)
     {
+        services.AddScoped<AdminDirectoryService>();
         services.AddDbContext<DirectoryDbContext>(options =>
         {
             if (string.IsNullOrWhiteSpace(connectionString))
