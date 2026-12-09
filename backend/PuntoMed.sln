@@ -38,42 +38,6 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PuntoMed.Tests", "tests\PuntoMed.Tests\PuntoMed.Tests.csproj", "{38851A7E-318C-4266-9A15-171F41B59933}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Domain", "Domain", "{BC00FE63-A6BD-4122-8F57-8F6D281D9115}"
-	ProjectSection(SolutionItems) = preProject
-		Coverage.cs = Coverage.cs
-		Establishment.cs = Establishment.cs
-		Locality.cs = Locality.cs
-		Specialty.cs = Specialty.cs
-	EndProjectSection
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Infrastructure", "Infrastructure", "{3C6F15B4-AE1D-4B2A-91E8-5BA755223093}"
-	ProjectSection(SolutionItems) = preProject
-		DirectoryDbContext.cs = DirectoryDbContext.cs
-		DirectoryDemoDataSeeder.cs = DirectoryDemoDataSeeder.cs
-	EndProjectSection
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Configurations", "Configurations", "{65E0A56B-78CD-4320-9E0C-18DCC9056F0F}"
-	ProjectSection(SolutionItems) = preProject
-		DirectoryEntityConfigurations.cs = DirectoryEntityConfigurations.cs
-	EndProjectSection
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Application", "Application", "{C9C66FAB-EB49-4F6D-BF2E-BBB9DD8A455A}"
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Interfaces", "Interfaces", "{D4F71F34-B4B4-4C55-9E5A-5FCE53198996}"
-	ProjectSection(SolutionItems) = preProject
-		src\API\Controllers\IDirectoryService.cs = src\API\Controllers\IDirectoryService.cs
-	EndProjectSection
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "DTOs", "DTOs", "{32209F9B-74E5-4029-B6A1-9012B42946E4}"
-	ProjectSection(SolutionItems) = preProject
-		DirectoryDtos.cs = DirectoryDtos.cs
-	EndProjectSection
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Services", "Services", "{3DA8AEF3-1ADE-49CF-B4B8-46E1875DFF58}"
-	ProjectSection(SolutionItems) = preProject
-		DirectoryService.cs = DirectoryService.cs
-	EndProjectSection
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -187,13 +151,6 @@ Global
 		{8369B7AA-C3EA-D078-AD13-17E2EBBD3B30} = {EC447DCF-ABFA-6E24-52A5-D7FD48A5C558}
 		{8F5DC34D-F7ED-4E0D-AA5C-DA4873E2D530} = {8369B7AA-C3EA-D078-AD13-17E2EBBD3B30}
 		{38851A7E-318C-4266-9A15-171F41B59933} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
-		{BC00FE63-A6BD-4122-8F57-8F6D281D9115} = {9B3DE396-DB52-7F8F-17C8-CB299AE41962}
-		{3C6F15B4-AE1D-4B2A-91E8-5BA755223093} = {9B3DE396-DB52-7F8F-17C8-CB299AE41962}
-		{65E0A56B-78CD-4320-9E0C-18DCC9056F0F} = {3C6F15B4-AE1D-4B2A-91E8-5BA755223093}
-		{C9C66FAB-EB49-4F6D-BF2E-BBB9DD8A455A} = {9B3DE396-DB52-7F8F-17C8-CB299AE41962}
-		{D4F71F34-B4B4-4C55-9E5A-5FCE53198996} = {C9C66FAB-EB49-4F6D-BF2E-BBB9DD8A455A}
-		{32209F9B-74E5-4029-B6A1-9012B42946E4} = {C9C66FAB-EB49-4F6D-BF2E-BBB9DD8A455A}
-		{3DA8AEF3-1ADE-49CF-B4B8-46E1875DFF58} = {C9C66FAB-EB49-4F6D-BF2E-BBB9DD8A455A}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {5E7A156A-13D4-48A6-B886-24131BA0EE70}
