@@ -20,6 +20,7 @@ public static class ModuleRegistration
                 postgres.MigrationsHistoryTable("__EFMigrationsHistory", AppointmentsDbContext.Schema));
         });
 
-        return services.AddScoped<IAppointmentOccupancyReader, EfAppointmentOccupancyReader>();
+        return services.AddScoped<IAppointmentOccupancyReader, EfAppointmentOccupancyReader>()
+            .AddScoped<BookingService>();
     }
 }
