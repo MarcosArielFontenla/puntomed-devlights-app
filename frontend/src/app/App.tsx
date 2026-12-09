@@ -1,4 +1,6 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
+import { AdminLayout } from '../features/admin/AdminLayout'
+import { adminSections } from '../features/admin/adminSections'
 import { BookingFlowPage } from '../features/appointments/pages/BookingFlowPage'
 import { CenterDetailPage } from '../features/directory/pages/CenterDetailPage'
 import { CentersPage } from '../features/directory/pages/CentersPage'
@@ -19,6 +21,10 @@ export function App() {
       <Routes>
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Home />} />
+          <Route path="/admin" element={<AdminLayout />}>
+            {adminSections.length > 0 && <Route index element={<Navigate to={adminSections[0].path} replace />} />}
+            {adminSections.map(({ path, Page }) => <Route key={path} path={path} element={<Page />} />)}
+          </Route>
 
           {/*directorio público */}
           <Route path="/centros" element={<CentersPage />} />

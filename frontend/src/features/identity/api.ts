@@ -3,7 +3,7 @@ import { apiUrl } from '../../lib/api'
 export const roleNavigation = {
   Patient: { label: 'Paciente', destination: '/centros' },
   Professional: { label: 'Mi espacio', destination: '/mi-perfil' },
-  Admin: { label: 'Administración', destination: '/' },
+  Admin: { label: 'Administración', destination: '/admin' },
 } as const
 
 export type Role = keyof typeof roleNavigation

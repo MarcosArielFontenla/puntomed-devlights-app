@@ -219,6 +219,12 @@ El script crea `puntomed_dev` en `127.0.0.1:55432`, espera una consulta SQL exit
 
 Para detener la base, usá `docker compose stop postgres`. Al volver a ejecutar el script se reutilizan los datos y la credencial. Si el puerto está ocupado, liberalo antes de arrancar. La base de demo se configura por separado en el host con `ConnectionStrings__DefaultConnection`. Las variables `VITE_` son públicas en el navegador.
 
+Con los datos demo habilitados, Directory inicializa los cuatro catálogos juntos solo cuando están vacíos. Si la base ya tiene registros, incluso una carga parcial, conserva los datos. Así un reinicio después de renombrar o desactivar un catálogo mantiene la edición administrativa.
+
+### Administración de catálogos
+
+Con una cuenta Admin, abrí `/admin/catalogos`. Podés crear, editar, desactivar y reactivar especialidades, localidades, coberturas y establecimientos. Al desactivar una localidad también dejan de ofrecerse sus establecimientos en el directorio público. Para probar la API y la integración con reservas, configurá `PUNTOMED_ADMIN_DIRECTORY_TEST_CONNECTION` para una base descartable `puntomed_admin_directory_test` en `127.0.0.1`, con un puerto distinto de 55432. Desde `backend/`, ejecutá `dotnet test --filter FullyQualifiedName~AdminDirectoryApiTests`.
+
 ### Migraciones por módulo
 
 Desde `backend/`, restaurá la herramienta local del repositorio y verificá los contextos disponibles:

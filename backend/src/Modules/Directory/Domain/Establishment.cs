@@ -3,7 +3,7 @@ namespace PuntoMed.Modules.Directory.Domain;
 /// <summary>
 /// Establecimiento de salud (clínica, centro médico, consultorios...).
 /// </summary>
-public class Establishment
+public class Establishment : IAdminCatalogEntry
 {
     public Guid Id { get; set; }
 

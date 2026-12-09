@@ -1,0 +1,57 @@
+import { useState, type FormEvent } from 'react'
+import type { Catalog, Entry, Locality } from './api'
+
+const inputClass = 'mt-1 w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-light-on-surface'
+export const actionClass = 'rounded border border-light-outline-variant px-3 py-2 font-label text-label-lg text-light-primary hover:bg-soft-blue disabled:opacity-50'
+
+type Props = {
+  catalog: Catalog
+  entry?: Entry
+  localities: Locality[]
+  pending: boolean
+  onSave: (values: Record<string, string | null>) => void
+  onCancel: () => void
+}
+
+export function CatalogForm({ catalog, entry, localities, pending, onSave, onCancel }: Props) {
+  const center = entry && 'address' in entry ? entry : undefined
+  const [name, setName] = useState(entry?.name ?? '')
+  const [province, setProvince] = useState(entry && 'province' in entry ? entry.province : '')
+  const [address, setAddress] = useState(center?.address ?? '')
+  const [phone, setPhone] = useState(center?.phone ?? '')
+  const [email, setEmail] = useState(center?.email ?? '')
+  const [localityId, setLocalityId] = useState(center?.localityId ?? '')
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const values: Record<string, string | null> = { name: name.trim() }
+    if (catalog === 'localities') values.province = province.trim()
+    if (catalog === 'establishments') Object.assign(values, { address: address.trim(), phone: phone.trim(), email: email.trim() || null, localityId })
+    onSave(values)
+  }
+
+  return (
+    <form aria-label={entry ? 'Editar registro' : 'Crear registro'} onSubmit={submit}
+      className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg">
+      <fieldset disabled={pending} className="grid gap-gutter-md sm:grid-cols-2">
+        <legend className="mb-4 font-headline text-title-lg">{entry ? 'Editar registro' : 'Crear registro'}</legend>
+        <label>Nombre<input className={inputClass} required maxLength={catalog === 'establishments' ? 200 : 100} value={name} onChange={e => setName(e.target.value)} /></label>
+        {catalog === 'localities' && <label>Provincia<input className={inputClass} required maxLength={100} value={province} onChange={e => setProvince(e.target.value)} /></label>}
+        {catalog === 'establishments' && <>
+          <label>Localidad<select className={inputClass} required value={localityId} onChange={e => setLocalityId(e.target.value)}>
+            <option value="">Seleccioná una localidad</option>
+            {localities.filter(l => l.isActive || l.id === center?.localityId).map(l =>
+              <option key={l.id} value={l.id} disabled={!l.isActive}>{l.name}, {l.province}{l.isActive ? '' : ' (inactiva)'}</option>)}
+          </select></label>
+          <label>Dirección<input className={inputClass} required maxLength={250} value={address} onChange={e => setAddress(e.target.value)} /></label>
+          <label>Teléfono<input className={inputClass} required type="tel" maxLength={40} value={phone} onChange={e => setPhone(e.target.value)} /></label>
+          <label>Correo electrónico (opcional)<input className={inputClass} type="email" maxLength={150} value={email} onChange={e => setEmail(e.target.value)} /></label>
+        </>}
+        <div className="flex gap-2 sm:col-span-2">
+          <button type="submit" className="rounded bg-light-primary px-4 py-2 font-label text-light-on-primary">{pending ? 'Guardando…' : 'Guardar'}</button>
+          <button type="button" className={actionClass} onClick={onCancel}>Cancelar</button>
+        </div>
+      </fieldset>
+    </form>
+  )
+}
