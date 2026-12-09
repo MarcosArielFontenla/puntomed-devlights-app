@@ -25,6 +25,7 @@ public static class ModuleRegistration
         });
 
         services.AddScoped<IProfessionalStore, EfProfessionalStore>();
+        services.AddScoped<ProfessionalNames>();
         services.AddScoped<PublicProfessionalProfileService>();
         services.AddScoped<ProfessionalPublicationService>();
         services.AddScoped<OwnProfessionalProfileService>();

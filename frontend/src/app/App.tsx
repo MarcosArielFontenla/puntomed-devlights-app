@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { AdminLayout } from '../features/admin/AdminLayout'
 import { adminSections } from '../features/admin/adminSections'
+import { PatientAppointmentsPage } from '../features/appointments/pages/PatientAppointmentsPage'
 import { BookingFlowPage } from '../features/appointments/pages/BookingFlowPage'
 import { CenterDetailPage } from '../features/directory/pages/CenterDetailPage'
 import { CentersPage } from '../features/directory/pages/CentersPage'
@@ -38,7 +39,7 @@ export function App() {
 
           {/* Pantallas de otras issues */}
           <Route path="/profesionales" element={<ComingSoon title="Buscar profesionales" />} />
-          <Route path="/mis-turnos" element={<ComingSoon title="Mis turnos" />} />
+          <Route path="/mis-turnos" element={<PatientAppointmentsPage />} />
           <Route path="/ingresar" element={<AuthPage key="login" mode="login" />} />
           <Route path="/registro" element={<AuthPage key="register" mode="register" />} />
 
