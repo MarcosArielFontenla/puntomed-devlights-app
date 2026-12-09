@@ -34,6 +34,7 @@ public static class DirectoryModule
 
         services.AddScoped<IDirectoryService, DirectoryService>();
         services.AddScoped<IProfessionalDirectoryLookup, ProfessionalDirectoryLookup>();
+        services.AddScoped<IProfessionalReferenceNames, ProfessionalReferenceNameLookup>();
 
         return services;
     }
