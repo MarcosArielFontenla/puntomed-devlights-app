@@ -3,7 +3,7 @@ namespace PuntoMed.Modules.Directory.Domain;
 /// <summary>
 /// Especialidad médica.
 /// </summary>
-public class Specialty
+public class Specialty : IAdminCatalogEntry
 {
     public Guid Id { get; set; }
 
