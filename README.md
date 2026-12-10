@@ -41,11 +41,11 @@ Fuera de alcance: IA, diagnósticos, recetas, historias clínicas, integración/
 | Backend | ASP.NET Core Web API (.NET 10) |
 | Arquitectura | Modular Monolith simplificado |
 | Persistencia prevista | EF Core, Npgsql, PostgreSQL |
-| Base de datos prevista | Neon (compatible con Supabase/Railway PostgreSQL) |
+| Base de datos prevista | PostgreSQL en Docker (local) y Render (Demo) |
 | Autenticación prevista | ASP.NET Core Identity + JWT |
 | Testing | xUnit, Vitest |
 | CI | GitHub Actions |
-| Hosting previsto | Vercel + Railway |
+| Hosting previsto | Render (frontend y API) |
 | Gestión de proyecto | GitHub Issues + Projects |
 
 ## Arquitectura
@@ -400,9 +400,8 @@ Feature freeze: 11/12. No agregar funcionalidades después; priorizar estabilida
 
 ## Despliegue previsto
 
-- Vercel usa `frontend/` como raíz, `npm ci` para instalar, `npm run build` para compilar y `dist/` como salida. Configurar `VITE_API_BASE_URL` antes del build. `vercel.json` sirve los assets y dirige las rutas de navegación a React.
-- Railway usa `backend/` como contexto del Dockerfile y `/health` para liveness. El contenedor escucha en `PORT` (8080 por defecto). Configurar `Cors__AllowedOrigins__0` con el origen HTTPS público del frontend, sin barra final. Para otro origen usar el índice 1.
-- Neon: conexión PostgreSQL desde la API únicamente. Entornos separados y migraciones controladas por el TL.
+- Render Demo aloja `puntomed-web` como Static Site, `puntomed-api` como Web Service Docker y `puntomed-db` como PostgreSQL privado. El frontend y la API usan HTTPS.
+- El [runbook de Render](docs/DEPLOY_RENDER.md) documenta servicios, variables, migraciones de los cinco módulos y aprovisionamiento de datos ficticios.
 
 Para probar el contenedor localmente, creá en la raíz un archivo ignorado por Git llamado `.env.identity-docker.local`. El contenedor necesita `Jwt__Issuer`, `Jwt__Audience` y `Jwt__SigningKey` incluso para responder a `/health`. Usá un archivo local con acceso restringido y una clave descartable de al menos 32 bytes aleatorios codificados en Base64. Los valores de emisor y audiencia del ejemplo son ficticios. Este bloque de PowerShell crea el archivo sin mostrar la clave ni escribirla literalmente en el historial. Si ya existe, revisá su configuración en privado.
 
