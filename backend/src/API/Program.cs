@@ -16,7 +16,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
 
 var provisionIdentity = args.FirstOrDefault() == IdentityProvisioningCommand.Name;
-var builder = WebApplication.CreateBuilder(provisionIdentity ? [] : args);
+var demoOperation = args.FirstOrDefault() is DemoOperations.Migrate or DemoOperations.Provision;
+var builder = WebApplication.CreateBuilder(provisionIdentity || demoOperation ? [] : args);
+if (demoOperation) builder.Logging.ClearProviders();
 builder.Services.AddControllers();
 builder.Services.PostConfigure<ApiBehaviorOptions>(options =>
 {
@@ -54,7 +56,7 @@ var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod()));
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+var connectionString = PostgresConnection.Resolve(builder.Configuration);
 builder.Services.AddIdentityModule(connectionString);
 builder.Services.AddDirectoryModule(connectionString);
 builder.Services.AddProfessionalsModule(connectionString);
@@ -65,7 +67,7 @@ builder.Services.AddScoped<IPublicProfessionalVisibilityLookup, PublicProfession
 builder.Services.AddScoped<IProfessionalOccupancyLookup, ProfessionalOccupancyLookup>();
 builder.Services.AddAppointmentsModule(connectionString);
 builder.Services.AddScoped<IBookableSlotLookup, BookableSlotLookup>();
-if (!provisionIdentity)
+if (!provisionIdentity && !demoOperation)
 {
     builder.Services.AddIdentityAuthentication();
 }
@@ -76,6 +78,15 @@ if (provisionIdentity)
     await using (app)
     {
         Environment.ExitCode = await IdentityProvisioningCommand.RunAsync(app, args);
+    }
+    return;
+}
+
+if (demoOperation)
+{
+    await using (app)
+    {
+        Environment.ExitCode = await DemoOperations.RunAsync(app, args, connectionString);
     }
     return;
 }

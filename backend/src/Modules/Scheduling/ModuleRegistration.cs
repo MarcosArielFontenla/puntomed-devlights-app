@@ -24,6 +24,7 @@ public static class ModuleRegistration
         services.TryAddSingleton(TimeProvider.System);
 
         return services.AddScoped<IWeeklyScheduleStore, EfWeeklyScheduleStore>()
+            .AddScoped<IWeeklyScheduleInitializer, EfWeeklyScheduleStore>()
             .AddScoped<ProfessionalWeeklyScheduleService>()
             .AddScoped<PublicAvailabilityService>();
     }

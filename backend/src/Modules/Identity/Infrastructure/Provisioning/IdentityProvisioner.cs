@@ -38,6 +38,7 @@ public sealed class IdentityProvisioner(
             }
         }
 
+        Guid? professionalUserId = null;
         var accountsToCreate = new List<(string Role, DemoAccountOptions Account)>();
         foreach (var (role, account) in accounts)
         {
@@ -49,10 +50,13 @@ public sealed class IdentityProvisioner(
             }
 
             var assignedRoles = await users.GetRolesAsync(existing);
-            if (assignedRoles.Count != 1 || assignedRoles[0] != role)
+            if (assignedRoles.Count != 1 || assignedRoles[0] != role ||
+                (demo?.Patient is not null && (!existing.IsActive ||
+                    (role == IdentityRoles.Patient && !await context.Patients.AnyAsync(p => p.UserId == existing.Id)))))
             {
                 throw new IdentityProvisioningException($"The account configured for {role} has incompatible roles.");
             }
+            if (role == IdentityRoles.Professional) professionalUserId = existing.Id;
         }
 
         var createdRoles = new List<string>();
@@ -73,18 +77,31 @@ public sealed class IdentityProvisioner(
             var user = new ApplicationUser { Email = account.Email, UserName = account.Email };
             EnsureSucceeded(await users.CreateAsync(user, account.Password!), $"create the {role} demo account");
             EnsureSucceeded(await users.AddToRoleAsync(user, role), $"assign the {role} role");
+            if (role == IdentityRoles.Professional) professionalUserId = user.Id;
+            if (role == IdentityRoles.Patient)
+            {
+                context.Patients.Add(new Patient(user.Id, account.DisplayName!.Trim()));
+                await context.SaveChangesAsync();
+            }
         }
 
         await transaction.CommitAsync();
         return new IdentityProvisioningResult(createdRoles, accountsToCreate.Select(account => account.Role).ToArray(),
             accounts.Select(account => account.Role).Except(accountsToCreate.Select(account => account.Role)).ToArray(),
             existingRoles.Where(role => !ManagedRoles.Contains(role.Name, StringComparer.Ordinal))
-                .Select(role => role.Name ?? "(unnamed)").ToArray());
+                .Select(role => role.Name ?? "(unnamed)").ToArray())
+            { ProfessionalUserId = demo?.Patient is not null ? professionalUserId : null };
     }
 
     private (string Role, DemoAccountOptions Account)[] ValidateDemo(IdentityProvisioningOptions demo)
     {
         var accounts = new List<(string Role, DemoAccountOptions Account)>();
+        if (demo.Patient is { } patient)
+        {
+            if (patient.DisplayName?.Trim() is not { Length: >= 1 and <= 100 } name || name.Any(char.IsControl))
+                throw new IdentityProvisioningException("The Patient display name is invalid.");
+            accounts.Add((IdentityRoles.Patient, patient));
+        }
         if (demo.Professional is not null)
         {
             accounts.Add((IdentityRoles.Professional, demo.Professional));
@@ -129,6 +146,9 @@ public sealed record IdentityProvisioningResult(
     IReadOnlyList<string> RolesCreated,
     IReadOnlyList<string> DemoAccountsCreated,
     IReadOnlyList<string> DemoAccountsPreserved,
-    IReadOnlyList<string> UnmanagedRoles);
+    IReadOnlyList<string> UnmanagedRoles)
+{
+    public Guid? ProfessionalUserId { get; init; }
+}
 
 public sealed class IdentityProvisioningException(string message) : Exception(message);
