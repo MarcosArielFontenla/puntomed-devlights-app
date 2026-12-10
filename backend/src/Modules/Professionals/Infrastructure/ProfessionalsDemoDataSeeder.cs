@@ -53,7 +53,16 @@ public sealed class ProfessionalsDemoDataSeeder(
             ["OSDE"]),
     ];
 
-    public async Task SeedAsync(CancellationToken ct = default)
+    public async Task SeedAsync(CancellationToken ct = default) => await SeedProfilesAsync(null, ct);
+
+    public async Task<Guid> SeedLinkedDemoAsync(Guid userId, CancellationToken ct)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(userId, Guid.Empty);
+        return await SeedProfilesAsync(userId, ct)
+            ?? throw new InvalidOperationException("No se pudo crear el perfil demo vinculado. Revisá sus referencias de Directory.");
+    }
+
+    private async Task<Guid?> SeedProfilesAsync(Guid? demoUserId, CancellationToken ct)
     {
         var specialties = (await directory.GetSpecialtiesAsync(ct))
             .ToDictionary(s => s.Name, s => s.Id);
@@ -62,10 +71,18 @@ public sealed class ProfessionalsDemoDataSeeder(
         var coverages = (await directory.GetCoveragesAsync(ct))
             .ToDictionary(c => c.Name, c => c.Id);
 
-        var existingNames = (await db.Professionals
-            .Select(p => p.Name)
-            .ToListAsync(ct))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existing = await db.Professionals.AsNoTracking().Select(p => new { p.Name, p.Id, p.UserId }).ToListAsync(ct);
+        var existingNames = existing.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var demoName = DemoProfessionals[0].Name;
+        Guid? linkedProfileId = null;
+        if (demoUserId.HasValue)
+        {
+            var named = existing.Where(p => string.Equals(p.Name, demoName, StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (named.Length > 1 || named.Any(p => p.UserId != demoUserId.Value) ||
+                existing.Any(p => p.UserId == demoUserId.Value && !string.Equals(p.Name, demoName, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException("El vínculo del profesional demo es incompatible. Revisalo antes de reintentar.");
+            linkedProfileId = named.SingleOrDefault()?.Id;
+        }
 
         foreach (var seed in DemoProfessionals)
         {
@@ -82,6 +99,8 @@ public sealed class ProfessionalsDemoDataSeeder(
             }
 
             var professionalId = Guid.NewGuid();
+            var isLinkedDemo = demoUserId.HasValue && seed.Name == demoName;
+            if (isLinkedDemo) linkedProfileId = professionalId;
             var professionalCoverages = seed.CoverageNames
                 .Where(coverages.ContainsKey)
                 .Select(name => new ProfessionalCoverage(professionalId, coverages[name]))
@@ -90,7 +109,7 @@ public sealed class ProfessionalsDemoDataSeeder(
             db.Professionals.Add(new Professional
             {
                 Id = professionalId,
-                UserId = Guid.NewGuid(),
+                UserId = isLinkedDemo ? demoUserId!.Value : Guid.NewGuid(),
                 SpecialtyId = specialtyId,
                 EstablishmentId = establishmentId,
                 Name = seed.Name,
@@ -101,6 +120,8 @@ public sealed class ProfessionalsDemoDataSeeder(
             });
         }
 
+        if (demoUserId.HasValue && !linkedProfileId.HasValue) return null;
         await db.SaveChangesAsync(ct);
+        return linkedProfileId;
     }
 }

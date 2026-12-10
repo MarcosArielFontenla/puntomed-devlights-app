@@ -105,9 +105,12 @@ public sealed class IdentityPersistenceTests
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
-        await AssertConstraintViolation(
-            () => context.Users.Where(row => row.Id == user.Id).ExecuteDeleteAsync(),
-            PostgresErrorCodes.ForeignKeyViolation, "FK_Patients_AspNetUsers_UserId");
+        var error = await Assert.ThrowsAsync<PostgresException>(
+            () => context.Users.Where(row => row.Id == user.Id).ExecuteDeleteAsync());
+        // PostgreSQL 18 reports ON DELETE RESTRICT with 23001 instead of 23503.
+        Assert.Contains(error.SqlState, new[] { PostgresErrorCodes.ForeignKeyViolation, PostgresErrorCodes.RestrictViolation });
+        Assert.Equal("identity", error.SchemaName);
+        Assert.Equal("FK_Patients_AspNetUsers_UserId", error.ConstraintName);
     }
 
     [LocalIdentityPostgresFact]
@@ -145,12 +148,6 @@ public sealed class IdentityPersistenceTests
     {
         var error = await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
         AssertPostgresConstraint(Assert.IsType<PostgresException>(error.InnerException), sqlState, constraint);
-    }
-
-    private static async Task AssertConstraintViolation(Func<Task> operation, string sqlState, string constraint)
-    {
-        var error = await Assert.ThrowsAsync<PostgresException>(operation);
-        AssertPostgresConstraint(error, sqlState, constraint);
     }
 
     private static void AssertPostgresConstraint(PostgresException error, string sqlState, string constraint)
