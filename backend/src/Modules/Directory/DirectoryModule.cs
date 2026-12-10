@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using PuntoMed.Modules.Directory.Application;
 using PuntoMed.Modules.Directory.Application.Contracts;
 using PuntoMed.Modules.Directory.Infrastructure;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace PuntoMed.Modules.Directory;
 
@@ -40,10 +39,6 @@ public static class DirectoryModule
         // Búsqueda combinada de establecimientos y contrato público para el buscador de profesionales
         services.AddScoped<EstablishmentSearchService>();
         services.AddScoped<IDirectorySearchLookup, DirectorySearchLookup>();
-
-        // Puerto por defecto ("nadie ofrece la especialidad"). TryAdd: si la API registra el
-        // adaptador real (antes o después), ese es el que se usa.
-        services.TryAddScoped<IEstablishmentSpecialtyLookup, NullEstablishmentSpecialtyLookup>();
 
         return services;
     }

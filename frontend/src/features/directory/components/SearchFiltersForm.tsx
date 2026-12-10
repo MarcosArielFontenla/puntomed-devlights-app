@@ -55,8 +55,8 @@ export function SearchFiltersForm({
 
       <div className="md:col-span-3">
         <label className="flex flex-col gap-1">
-          <span className="font-label text-label-md text-light-on-surface">Localidad</span>
-          <select
+          <span id="search-locality" className="font-label text-label-md text-light-on-surface">Localidad</span>
+          <select aria-labelledby="search-locality"
             value={filters.localityId}
             onChange={(e) => onChange('loc', e.target.value)}
             className={fieldClass}
@@ -74,8 +74,8 @@ export function SearchFiltersForm({
 
       <div className="md:col-span-3">
         <label className="flex flex-col gap-1">
-          <span className="font-label text-label-md text-light-on-surface">Especialidad</span>
-          <select
+          <span id="search-specialty" className="font-label text-label-md text-light-on-surface">Especialidad</span>
+          <select aria-labelledby="search-specialty"
             value={filters.specialtyName}
             onChange={(e) => onChange('esp', e.target.value)}
             className={fieldClass}

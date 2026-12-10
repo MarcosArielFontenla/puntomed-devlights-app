@@ -1,5 +1,6 @@
 using PuntoMed.Modules.Identity;
 using PuntoMed.Modules.Directory;
+using PuntoMed.Modules.Directory.Application.Contracts;
 using PuntoMed.Modules.Professionals;
 using PuntoMed.Modules.Scheduling;
 using PuntoMed.Modules.Appointments;
@@ -57,6 +58,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddIdentityModule(connectionString);
 builder.Services.AddDirectoryModule(connectionString);
 builder.Services.AddProfessionalsModule(connectionString);
+builder.Services.AddScoped<IEstablishmentSpecialtyLookup, EstablishmentSpecialtyLookup>();
 builder.Services.AddSchedulingModule(connectionString);
 builder.Services.AddScoped<IScheduleProfessionalLookup, ScheduleProfessionalLookup>();
 builder.Services.AddScoped<IPublicProfessionalVisibilityLookup, PublicProfessionalVisibilityLookup>();

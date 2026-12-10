@@ -7,16 +7,19 @@ import { getLocalities, getSpecialties, searchEstablishments } from '../api'
 import { CenterCard } from '../components/CenterCard'
 import { SearchFiltersForm } from '../components/SearchFiltersForm'
 import { filterCenters } from '../presentation'
-import { resolveSpecialty } from '../searchFilters'
+import { searchProfessionals } from '../../professionals/api'
+import { matchesName, resolveSpecialty } from '../searchFilters'
 import { useSearchFilters } from '../useSearchFilters'
 
 /**
- * Búsqueda pública de centros médicos con filtros combinables: nombre, localidad y especialidad.
+ * Búsqueda pública de profesionales y centros médicos por nombre, localidad y especialidad.
  * Localidad y especialidad se consultan en la API; el nombre se filtra en pantalla.
  * Comparte filtros y URL (?q=&loc=&esp=) con la búsqueda de profesionales.
  */
-export function CentersPage() {
-  usePageTitle('Centros médicos')
+export function DirectorySearchPage({ kind }: { kind: 'centers' | 'professionals' }) {
+  const professionals = kind === 'professionals'
+  const title = professionals ? 'Buscar profesionales' : 'Centros médicos en catálogo'
+  usePageTitle(title)
 
   const { filters, updateFilter, resetFilters } = useSearchFilters()
   const { search } = useLocation() // para conservar los filtros al pasar a la búsqueda de profesionales
@@ -31,16 +34,16 @@ export function CentersPage() {
       <div className="flex flex-col gap-gutter-md mb-gutter-xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-gutter-sm">
           <h1 className="font-headline text-headline-lg text-light-primary">
-            Centros médicos en catálogo
+            {title}
           </h1>
           <Link
-            to={`/profesionales${search}`}
+            to={`${professionals ? '/centros' : '/profesionales'}${search}`}
             className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-secondary hover:underline self-start md:self-auto"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               person_search
             </span>
-            <span>Buscar por profesional</span>
+            <span>{professionals ? 'Buscar por centro médico' : 'Buscar por profesional'}</span>
           </Link>
         </div>
 
@@ -48,8 +51,8 @@ export function CentersPage() {
           filters={filters}
           localities={localities.state.status === 'success' ? localities.state.data : []}
           specialties={specialties.state.status === 'success' ? specialties.state.data : []}
-          nameLabel="Nombre del centro"
-          namePlaceholder="Ej. Clínica Demo..."
+          nameLabel={professionals ? "Nombre del profesional" : "Nombre del centro"}
+          namePlaceholder={professionals ? "Ej. Sofía" : "Ej. Clínica Demo..."}
           onChange={updateFilter}
           onReset={resetFilters}
         />
@@ -77,10 +80,11 @@ export function CentersPage() {
 
           const specialtyId = selection.kind === 'found' ? selection.id : ''
 
+          const Results = professionals ? ProfessionalsResults : CentersResults
           return (
             // key = filtros que van al backend: al cambiarlos el componente se remonta y vuelve a
             // "cargando", así nunca se ven resultados viejos mientras llegan los nuevos.
-            <CentersResults
+            <Results
               key={`${filters.localityId}|${specialtyId}`}
               localityId={filters.localityId}
               specialtyId={specialtyId}
@@ -95,7 +99,7 @@ export function CentersPage() {
   )
 }
 
-interface CentersResultsProps {
+interface ResultFilters {
   localityId: string
   specialtyId: string
   query: string
@@ -104,7 +108,7 @@ interface CentersResultsProps {
 }
 
 /** Consulta la API con localidad + especialidad y muestra carga, error, vacío o resultados. */
-function CentersResults({ localityId, specialtyId, query, hasFilters, onReset }: CentersResultsProps) {
+function CentersResults({ localityId, specialtyId, query, hasFilters, onReset }: ResultFilters) {
   // useCallback mantiene estable el fetcher mientras no cambien los filtros (lo exige useApiData)
   const fetcher = useCallback(
     (signal: AbortSignal) => searchEstablishments({ localityId, specialtyId }, signal),
@@ -145,6 +149,31 @@ function CentersResults({ localityId, specialtyId, query, hasFilters, onReset }:
             </div>
           </>
         )
+      }}
+    </AsyncContent>
+  )
+}
+
+function ProfessionalsResults({ localityId, specialtyId, query, onReset }: ResultFilters) {
+  const fetcher = useCallback(
+    (signal: AbortSignal) => searchProfessionals({ localityId, specialtyId }, signal),
+    [localityId, specialtyId],
+  )
+  const { state, retry } = useApiData(fetcher)
+  return (
+    <AsyncContent state={state} onRetry={retry} isEmpty={() => false} emptyMessage="">
+      {(profiles) => {
+        const visible = profiles.filter(p => matchesName(p.name, query))
+        if (!visible.length) return <EmptyResults title="No encontramos profesionales con esos filtros" onReset={onReset} />
+        return <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
+          {visible.map(p => <li key={p.id} className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg">
+            <h2 className="font-headline text-title-lg text-light-primary">
+              <Link className="hover:underline" to={'/profesionales/' + p.id}>{p.name}</Link>
+            </h2>
+            <p className="mt-2">{p.specialty.name}</p>
+            <p className="text-light-on-surface-variant">{p.establishment.name} · {p.establishment.location.name}</p>
+          </li>)}
+        </ul>
       }}
     </AsyncContent>
   )

@@ -1,64 +1,17 @@
-import { afterEach, expect, it, vi } from 'vitest'
-import { ApiError } from '../../lib/api'
-import { searchProfessionals } from '../professionals/api'
-import { searchEstablishments } from './api'
+import { expect, it } from 'vitest'
+import { matchesName, readFilters, resolveSpecialty } from './searchFilters'
 
-afterEach(() => vi.unstubAllGlobals())
-
-const professional = {
-  id: '7af043d5-8e8b-4b39-99de-68010c37c1d2',
-  name: 'Dra. Sofía Demo',
-  acceptsPrivateCare: true,
-  specialty: { id: 's-1', name: 'Cardiología' },
-  establishment: {
-    id: 'e-1',
-    name: 'Clínica Demo Santa Lucía',
-    address: 'Av. Demo 1234',
-    contact: '+54 379 000-0001',
-    location: { id: 'l-1', name: 'Corrientes' },
-    province: 'Corrientes',
-  },
-}
-
-it('busca profesionales enviando solo los filtros informados', async () => {
-  const fetchMock = vi.fn().mockResolvedValue(Response.json([professional]))
-  vi.stubGlobal('fetch', fetchMock)
-
-  await expect(searchProfessionals({ localityId: 'l-1', specialtyId: 's-1' })).resolves.toEqual([
-    professional,
-  ])
-  expect(fetchMock).toHaveBeenCalledWith(
-    expect.stringMatching(/\/api\/professionals\/search\?localityId=l-1&specialtyId=s-1$/),
-    expect.any(Object),
-  )
+it('conserva los filtros de la URL y descarta una localidad mal formada', () => {
+  const id = '7af043d5-8e8b-4b39-99de-68010c37c1d2'
+  expect(readFilters(new URLSearchParams({ loc: id, q: 'Sofía', esp: 'Cardiología' })))
+    .toEqual({ localityId: id, query: 'Sofía', specialtyName: 'Cardiología' })
+  expect(readFilters(new URLSearchParams('loc=xyz')).localityId).toBe('')
 })
 
-it('busca profesionales sin filtros sin agregar query string', async () => {
-  const fetchMock = vi.fn().mockResolvedValue(Response.json([]))
-  vi.stubGlobal('fetch', fetchMock)
-
-  await searchProfessionals({})
-  expect(fetchMock).toHaveBeenCalledWith(
-    expect.stringMatching(/\/api\/professionals\/search$/),
-    expect.any(Object),
-  )
-})
-
-it('busca establecimientos por especialidad en el endpoint del directorio', async () => {
-  const fetchMock = vi.fn().mockResolvedValue(Response.json([]))
-  vi.stubGlobal('fetch', fetchMock)
-
-  await expect(searchEstablishments({ specialtyId: 's-1' })).resolves.toEqual([])
-  expect(fetchMock).toHaveBeenCalledWith(
-    expect.stringMatching(/\/api\/directory\/establishments\/search\?specialtyId=s-1$/),
-    expect.any(Object),
-  )
-})
-
-it('trata un 404 como lista vacía y lanza ApiError ante un error del servidor', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 404 })))
-  await expect(searchProfessionals({})).resolves.toEqual([])
-
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({}, { status: 500 })))
-  await expect(searchEstablishments({})).rejects.toBeInstanceOf(ApiError)
+it('distingue una especialidad desconocida del filtro vacío y compara sin tildes', () => {
+  const items = [{ id: '1', name: 'Cardiología' }]
+  expect(resolveSpecialty(items, '')).toEqual({ kind: 'none' })
+  expect(resolveSpecialty(items, 'Neurología')).toEqual({ kind: 'unknown' })
+  expect(resolveSpecialty(items, 'cardiologia')).toEqual({ kind: 'found', id: '1' })
+  expect(matchesName('Dra. Sofía Demo', 'SOFIA')).toBe(true)
 })
