@@ -51,11 +51,13 @@ function Json($method, $path, $status, $token, $body) {
 $settings = @{
     POSTGRES_PASSWORD = [guid]::NewGuid().ToString('N') + ';=fixture'
     ASPNETCORE_ENVIRONMENT = 'Production'
-    RAILWAY_PROJECT_ID = [guid]::NewGuid().ToString()
-    RAILWAY_ENVIRONMENT_ID = [guid]::NewGuid().ToString()
-    RAILWAY_ENVIRONMENT_NAME = 'Demo'
-    RAILWAY_SERVICE_NAME = 'puntomed-api'
-    PGHOST = 'puntomed-db.railway.internal'
+    RENDER = 'true'
+    RENDER_SERVICE_ID = 'srv-' + [guid]::NewGuid().ToString('N')
+    RENDER_SERVICE_NAME = 'puntomed-api'
+    RENDER_SERVICE_TYPE = 'web'
+    RENDER_GIT_BRANCH = 'master'
+    IS_PULL_REQUEST = 'false'
+    PGHOST = 'dpg-puntomed-qa21-a'
     PGPORT = '5432'
     PGDATABASE = 'puntomed_demo_test'
     PGUSER = 'postgres'
@@ -72,8 +74,8 @@ foreach ($role in 'Patient', 'Professional', 'Admin') {
     $settings["DemoProvisioning__${role}__Password"] = [guid]::NewGuid().ToString('N')
 }
 $settings.PGPASSWORD = $settings.POSTGRES_PASSWORD
-$settings.DemoOperations__ProjectId = $settings.RAILWAY_PROJECT_ID
-$settings.DemoOperations__EnvironmentId = $settings.RAILWAY_ENVIRONMENT_ID
+$settings.DemoOperations__ServiceId = $settings.RENDER_SERVICE_ID
+$settings.DemoOperations__Environment = 'Demo'
 $settings.DemoOperations__DatabaseHost = $settings.PGHOST
 $settings.DemoOperations__DatabaseName = $settings.PGDATABASE
 $previous = @{}
@@ -90,7 +92,7 @@ function Demo-Command($operation, $expected = 0, $overrides = @()) {
 }
 
 function Start-Api {
-    Run-Docker run --rm -d --name $apiContainer --network $tag -p 127.0.0.1:5089:8098 -e PORT=8098 @envArgs $apiImage | Out-Null
+    Run-Docker run --rm -d --name $apiContainer --network $tag -p 127.0.0.1:5089:10000 -e PORT=10000 @envArgs $apiImage | Out-Null
     if (!$started.Contains($apiContainer)) { $started.Add($apiContainer) }
     Wait-Health ($apiOrigin + '/health')
 }
@@ -101,7 +103,7 @@ try {
         Run-Docker build -t $webImage --build-arg "VITE_API_BASE_URL=$apiOrigin" (Join-Path $root 'frontend')
     }
     Run-Docker network create $tag | Out-Null
-    Run-Docker run --rm -d --name $dbContainer --network $tag --network-alias $settings.PGHOST -e POSTGRES_PASSWORD -e "POSTGRES_DB=$($settings.PGDATABASE)" postgres:17-alpine | Out-Null
+    Run-Docker run --rm -d --name $dbContainer --network $tag --network-alias $settings.PGHOST -e POSTGRES_PASSWORD -e "POSTGRES_DB=$($settings.PGDATABASE)" postgres:18-alpine | Out-Null
     $started.Add($dbContainer)
     foreach ($attempt in 1..40) {
         & docker exec $dbContainer pg_isready -h 127.0.0.1 -U postgres -q
@@ -110,9 +112,13 @@ try {
     }
     if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL no quedó disponible.' }
 
-    Demo-Command migrate-demo 1 @('-e', 'RAILWAY_ENVIRONMENT_NAME=production')
+    Demo-Command migrate-demo 1 @('-e', 'RENDER=false')
+    Demo-Command migrate-demo 1 @('-e', 'DemoOperations__Environment=Production')
+    Demo-Command migrate-demo 1 @('-e', 'RENDER_SERVICE_ID=srv-wrong')
+    Demo-Command migrate-demo 1 @('-e', 'RENDER_GIT_BRANCH=feature')
+    Demo-Command provision-demo 1 @('-e', 'IS_PULL_REQUEST=true')
     Demo-Command migrate-demo 1 @('-e', 'DemoOperations__DatabaseName=wrong_database')
-    Demo-Command migrate-demo 1 @('-e', 'PGHOST=db-public.example.test')
+    Demo-Command migrate-demo 1 @('-e', 'PGHOST=dpg-puntomed-qa21-a.oregon-postgres.render.com', '-e', 'DemoOperations__DatabaseHost=dpg-puntomed-qa21-a.oregon-postgres.render.com')
     Demo-Command provision-demo 1
     Demo-Command migrate-demo
     Run-Docker exec -d -e PGAPPNAME=qa21-operation-lock $dbContainer psql -Xq -U postgres -d $settings.PGDATABASE -c 'SELECT pg_advisory_lock(713620210417); SELECT pg_sleep(90);'

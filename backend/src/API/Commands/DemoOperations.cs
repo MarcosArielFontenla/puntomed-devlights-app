@@ -23,7 +23,7 @@ internal static class DemoOperations
         try
         {
             if (args.Length != 1 || !app.Environment.IsProduction() || !IsAuthorizedDemo(app.Configuration, connectionString))
-                throw new OperationRejected("El destino no coincide con el proyecto, entorno Demo, servicio y PostgreSQL privado configurados.");
+                throw new OperationRejected("El destino no coincide con el servicio Render Demo y el PostgreSQL interno configurados.");
 
             var provision = args[0] == Provision;
             var options = provision ? ReadAccounts(app.Configuration) : null;
@@ -125,14 +125,15 @@ internal static class DemoOperations
     {
         var target = settings.GetSection("DemoOperations");
         var db = new NpgsqlConnectionStringBuilder(connectionString);
-        return settings["RAILWAY_ENVIRONMENT_NAME"] == "Demo" &&
-            settings["RAILWAY_SERVICE_NAME"] == "puntomed-api" &&
-            Guid.TryParse(target["ProjectId"], out var projectId) && projectId != Guid.Empty &&
-            Guid.TryParse(settings["RAILWAY_PROJECT_ID"], out var actualProject) && projectId == actualProject &&
-            Guid.TryParse(target["EnvironmentId"], out var environmentId) && environmentId != Guid.Empty &&
-            Guid.TryParse(settings["RAILWAY_ENVIRONMENT_ID"], out var actualEnvironment) && environmentId == actualEnvironment &&
-            db.Host is { } host && Uri.CheckHostName(host) == UriHostNameType.Dns &&
-            host.EndsWith(".railway.internal", StringComparison.OrdinalIgnoreCase) &&
+        var expectedServiceId = target["ServiceId"];
+        return target["Environment"] == "Demo" &&
+            settings["RENDER"] == "true" && settings["RENDER_SERVICE_TYPE"] == "web" &&
+            settings["RENDER_SERVICE_NAME"] == "puntomed-api" &&
+            settings["RENDER_GIT_BRANCH"] == "master" && settings["IS_PULL_REQUEST"] != "true" &&
+            expectedServiceId is { Length: > 4 } && expectedServiceId.StartsWith("srv-", StringComparison.Ordinal) &&
+            expectedServiceId == settings["RENDER_SERVICE_ID"] &&
+            db.Host is { Length: > 4 } host && Uri.CheckHostName(host) == UriHostNameType.Dns &&
+            host.StartsWith("dpg-", StringComparison.OrdinalIgnoreCase) && !host.Contains('.') &&
             string.Equals(host, target["DatabaseHost"], StringComparison.OrdinalIgnoreCase) &&
             !string.IsNullOrWhiteSpace(db.Database) && db.Database == target["DatabaseName"] &&
             !string.IsNullOrWhiteSpace(db.Username) && !string.IsNullOrWhiteSpace(db.Password);

@@ -41,11 +41,11 @@ Fuera de alcance: IA, diagnósticos, recetas, historias clínicas, integración/
 | Backend | ASP.NET Core Web API (.NET 10) |
 | Arquitectura | Modular Monolith simplificado |
 | Persistencia prevista | EF Core, Npgsql, PostgreSQL |
-| Base de datos prevista | PostgreSQL en Docker (local) y Railway (Demo) |
+| Base de datos prevista | PostgreSQL en Docker (local) y Render (Demo) |
 | Autenticación prevista | ASP.NET Core Identity + JWT |
 | Testing | xUnit, Vitest |
 | CI | GitHub Actions |
-| Hosting previsto | Railway (frontend y API) |
+| Hosting previsto | Render (frontend y API) |
 | Gestión de proyecto | GitHub Issues + Projects |
 
 ## Arquitectura
@@ -400,8 +400,8 @@ Feature freeze: 11/12. No agregar funcionalidades después; priorizar estabilida
 
 ## Despliegue previsto
 
-- Railway Demo aloja `puntomed-web`, `puntomed-api` y `puntomed-db` en un único proyecto. PostgreSQL queda en la red privada. El frontend y la API usan HTTPS.
-- El [runbook de Railway](docs/DEPLOY_RAILWAY.md) documenta servicios, variables, migraciones de los cinco módulos y aprovisionamiento de datos ficticios.
+- Render Demo aloja `puntomed-web` como Static Site, `puntomed-api` como Web Service Docker y `puntomed-db` como PostgreSQL privado. El frontend y la API usan HTTPS.
+- El [runbook de Render](docs/DEPLOY_RENDER.md) documenta servicios, variables, migraciones de los cinco módulos y aprovisionamiento de datos ficticios.
 
 Para probar el contenedor localmente, creá en la raíz un archivo ignorado por Git llamado `.env.identity-docker.local`. El contenedor necesita `Jwt__Issuer`, `Jwt__Audience` y `Jwt__SigningKey` incluso para responder a `/health`. Usá un archivo local con acceso restringido y una clave descartable de al menos 32 bytes aleatorios codificados en Base64. Los valores de emisor y audiencia del ejemplo son ficticios. Este bloque de PowerShell crea el archivo sin mostrar la clave ni escribirla literalmente en el historial. Si ya existe, revisá su configuración en privado.
 

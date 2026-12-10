@@ -167,11 +167,11 @@ flowchart TD
 | Tailwind CSS + React Router | Estilos y navegación |
 | ASP.NET Core Web API (.NET 10 previsto) | Backend |
 | EF Core + Npgsql | Persistencia PostgreSQL |
-| PostgreSQL | Docker para desarrollo. Servicio privado en Railway para Demo. |
+| PostgreSQL | Docker para desarrollo. Servicio privado en Render para Demo. |
 | ASP.NET Core Identity + JWT | Autenticación prevista |
 | xUnit + Vitest | Pruebas |
 | GitHub Issues, Projects, Actions | Gestión y CI |
-| Railway | Frontend, API y PostgreSQL en el mismo entorno Demo. |
+| Render | Frontend, API y PostgreSQL en el mismo entorno Demo. |
 
 No usaremos CQRS, MediatR, microservicios, repositorios genéricos ni un Harness complejo. El TL explicará la arquitectura inicial.
 
