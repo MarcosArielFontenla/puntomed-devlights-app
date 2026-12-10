@@ -6,7 +6,6 @@ import { useApiData } from '../../../lib/useApiData'
 import { usePageTitle } from '../../../lib/usePageTitle'
 import { getCoverages, getLocalities, getSpecialties, searchEstablishments } from '../api'
 import { CenterCard } from '../components/CenterCard'
-import { EmergencyNotice } from '../components/EmergencyDeclaration'
 import { SearchFiltersForm } from '../components/SearchFiltersForm'
 import { filterCenters } from '../presentation'
 import { searchProfessionals } from '../../professionals/api'
@@ -159,12 +158,6 @@ function CentersResults({ localityId, specialtyId, emergency24h, query, hasFilte
               <span className="tabular-nums font-semibold text-light-on-surface">{visible.length}</span>{' '}
               centros habilitados.
             </p>
-            {/* Si hay guardias a la vista, se aclara que son datos de demo y que la atención puede variar */}
-            {(emergency24h || visible.some((center) => center.hasEmergency24h)) && (
-              <div className="mb-gutter-md">
-                <EmergencyNotice />
-              </div>
-            )}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
               {visible.map((center) => (
                 <CenterCard key={center.id} center={center} />
