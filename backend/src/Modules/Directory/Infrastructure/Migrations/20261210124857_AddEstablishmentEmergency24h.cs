@@ -18,11 +18,17 @@ namespace PuntoMed.Modules.Directory.Infrastructure.Migrations
                 nullable: false,
                 defaultValue: false);
 
-            // Datos de demostración: las bases ya creadas no vuelven a pasar por el seeder
+            // Completa los registros demo ya sembrados que conservan su contacto ficticio.
             migrationBuilder.Sql("""
-            UPDATE directory.establishments SET "HasEmergency24h" = TRUE
-            WHERE "Name" IN ('Clínica Demo Santa Lucía', 'Sanatorio Demo del Litoral',
-                             'Policlínico Demo Norte', 'Hospital Demo Regional');
+            UPDATE directory.establishments AS establishment
+            SET "HasEmergency24h" = TRUE
+            FROM (VALUES
+                ('Clínica Demo Santa Lucía', '+54 379 000-0001'),
+                ('Sanatorio Demo del Litoral', '+54 3777 00-0003'),
+                ('Policlínico Demo Norte', '+54 362 000-0005'),
+                ('Hospital Demo Regional', '+54 3772 00-0007')
+            ) AS demo(name, phone)
+            WHERE establishment."Name" = demo.name AND establishment."Phone" = demo.phone;
             """);
         }
 

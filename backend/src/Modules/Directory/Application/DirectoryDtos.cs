@@ -19,6 +19,6 @@ public sealed record EstablishmentDto(
     string Province,
     string Phone,
     string? Email,
-    // Guardia de 24 hs DECLARADA por el establecimiento 
+    // Guardia de 24 hs DECLARADA por el establecimiento
     bool HasEmergency24h = false
 );

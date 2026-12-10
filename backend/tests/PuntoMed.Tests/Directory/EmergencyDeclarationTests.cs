@@ -1,8 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using PuntoMed.Modules.Directory.Application;
 using PuntoMed.Modules.Directory.Application.Contracts;
 using PuntoMed.Modules.Directory.Infrastructure;
@@ -146,7 +147,12 @@ public sealed class EmergencyDeclarationTests(FictionalJwtApiFactory factory) : 
     {
         var options = InMemoryOptions();
         await using var host = factory.WithWebHostBuilder(builder =>
-            builder.ConfigureServices(services => services.AddScoped(_ => new DirectoryDbContext(options))));
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddScoped(_ => new DirectoryDbContext(options));
+                services.RemoveAll<IEstablishmentSpecialtyLookup>();
+                services.AddScoped<IEstablishmentSpecialtyLookup>(_ => new StubSpecialtyLookup());
+            }));
         using var client = host.CreateClient();
         await using (var scope = host.Services.CreateAsyncScope())
         {
