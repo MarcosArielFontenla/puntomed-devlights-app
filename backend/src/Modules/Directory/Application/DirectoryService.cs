@@ -17,8 +17,8 @@ public sealed class DirectoryService : IDirectoryService
         _db = db;
     }
 
-    // Proyección entidad -> DTO reutilizada por listado y detalle.
-    private static readonly Expression<Func<Establishment, EstablishmentDto>> ToDto = e =>
+    // Proyección entidad -> DTO reutilizada por listado, detalle y búsqueda.
+    internal static readonly Expression<Func<Establishment, EstablishmentDto>> ToDto = e =>
         new EstablishmentDto(
             e.Id,
             e.Name,
@@ -32,8 +32,8 @@ public sealed class DirectoryService : IDirectoryService
     public async Task<IReadOnlyList<LocalityDto>> GetLocalitiesAsync(CancellationToken ct = default)
     {
         return await _db.Localities
-            .AsNoTracking()                      
-            .Where(l => l.IsActive)              
+            .AsNoTracking()
+            .Where(l => l.IsActive)
             .OrderBy(l => l.Name)
             .Select(l => new LocalityDto(l.Id, l.Name, l.Province))
             .ToListAsync(ct);

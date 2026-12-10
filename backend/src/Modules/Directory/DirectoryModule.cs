@@ -36,6 +36,10 @@ public static class DirectoryModule
         services.AddScoped<IProfessionalDirectoryLookup, ProfessionalDirectoryLookup>();
         services.AddScoped<IProfessionalReferenceNames, ProfessionalReferenceNameLookup>();
 
+        // Búsqueda combinada de establecimientos y contrato público para el buscador de profesionales
+        services.AddScoped<EstablishmentSearchService>();
+        services.AddScoped<IDirectorySearchLookup, DirectorySearchLookup>();
+
         return services;
     }
 

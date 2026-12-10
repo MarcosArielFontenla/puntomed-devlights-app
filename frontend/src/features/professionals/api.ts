@@ -8,6 +8,14 @@ import type {
   UpdateMyProfessionalProfileRequest,
 } from './types'
 
+import { buildSearchQuery, type ServerFilters } from '../directory/searchFilters'
+
+type SearchProfile = Pick<PublicProfessionalProfile, 'id' | 'name' | 'acceptsPrivateCare' | 'specialty' | 'establishment'>
+
+export async function searchProfessionals(filters: ServerFilters, signal?: AbortSignal): Promise<SearchProfile[]> {
+  return (await getJson<SearchProfile[]>('/api/professionals/search' + buildSearchQuery(filters), signal)) ?? []
+}
+
 export { ApiError }
 
 export type ProfessionalProfileField =

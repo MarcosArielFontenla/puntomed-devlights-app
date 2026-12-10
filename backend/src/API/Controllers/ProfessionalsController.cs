@@ -14,6 +14,12 @@ public sealed class ProfessionalsController(
     PublicProfessionalProfileService profileService,
     OwnProfessionalProfileService ownProfileService) : ControllerBase
 {
+    [HttpGet("search")]
+    [AllowAnonymous]
+    public Task<IReadOnlyList<ProfessionalSearchResult>> Search([FromServices] PublicProfessionalSearch search,
+        [FromQuery] Guid? localityId, [FromQuery] Guid? specialtyId, CancellationToken ct) =>
+        search.SearchAsync(localityId, specialtyId, ct);
+
     [HttpGet("{id:guid}")]
     [AllowAnonymous]
     [ProducesResponseType<PublicProfessionalProfileResponse>(StatusCodes.Status200OK)]
