@@ -20,10 +20,17 @@ public sealed class PublicProfessionalSearch(ProfessionalsDbContext db, IDirecto
             .Select(p => p.EstablishmentId).Distinct().ToListAsync(ct);
     }
 
-    public async Task<IReadOnlyList<ProfessionalSearchResult>> SearchAsync(Guid? localityId, Guid? specialtyId, CancellationToken ct)
+    public async Task<IReadOnlyList<ProfessionalSearchResult>> SearchAsync(
+        Guid? localityId, Guid? specialtyId, Guid? coverageId = null, CancellationToken ct = default)
     {
+        if (coverageId.HasValue && !await directory.IsCoverageActiveAsync(coverageId.Value, ct))
+        {
+            return [];
+        }
+
         var query = VisibleProfiles;
         if (specialtyId.HasValue) query = query.Where(p => p.SpecialtyId == specialtyId.Value);
+        if (coverageId.HasValue) query = query.Where(p => p.Coverages.Any(c => c.CoverageId == coverageId.Value));
         var profiles = await query.OrderBy(p => p.Name).ThenBy(p => p.Id)
             .Select(p => new { p.Id, p.Name, p.AcceptsPrivateCare, p.EstablishmentId, p.SpecialtyId }).ToListAsync(ct);
         var centers = await directory.FindActiveEstablishmentsAsync(
