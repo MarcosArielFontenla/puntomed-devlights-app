@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
-import { Link, NavLink } from 'react-router'
+import { Link, NavLink, useLocation } from 'react-router'
 import { roleNavigation } from '../features/identity/api'
 import { useSession } from '../features/identity/SessionContext'
+import { getSafeReturnTo } from '../features/identity/returnTo'
 import { schedulePath } from '../features/scheduling/schedule'
 
 // Opciones de navegación. `end` evita que "Inicio" figure activo en todas las rutas.
@@ -30,6 +31,10 @@ export function PublicHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const closeMenu = () => setMobileMenuOpen(false)
   const { session, user } = useSession()
+  const location = useLocation()
+  const returnTo = location.pathname === '/ingresar' || location.pathname === '/registro'
+    ? getSafeReturnTo(location.state, location.search)
+    : null
   const role = user && roleNavigation[user.role]
   const items = user?.role === 'Professional'
     ? [...NAV_ITEMS, { to: schedulePath, label: 'Mis horarios', end: true }, { to: '/profesional/agenda', label: 'Mi agenda', end: true }]
@@ -87,6 +92,7 @@ export function PublicHeader() {
               </Link>
               <Link
                 to="/registro"
+                state={returnTo ? { returnTo } : undefined}
                 className="inline-flex px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change"
               >
                 Crear cuenta

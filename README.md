@@ -106,7 +106,7 @@ AGENTS.md               # Convenciones para agentes de código
 ## Requisitos para levantar el proyecto
 
 - Git.
-- SDK .NET 10.0.401 o un parche posterior de la banda 10.0.4xx (ver `backend/global.json`).
+- SDK .NET 10.0.405 o un parche posterior de la banda 10.0.4xx (ver `backend/global.json`).
 - Node.js 22.23.5 y npm. El CI toma la versión de Node de `frontend/.nvmrc`.
 - IDE a elección: Visual Studio, Rider o VS Code con soporte C# y TypeScript.
 - Acceso al repo; PostgreSQL será necesario cuando se incorporen funcionalidades persistentes, no para ejecutar el health inicial.

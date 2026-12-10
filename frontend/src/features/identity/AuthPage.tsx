@@ -3,20 +3,9 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { usePageTitle } from '../../lib/usePageTitle'
 import { IdentityError, registerPatient, roleNavigation, type Field } from './api'
 import { useSession } from './SessionContext'
+import { getSafeReturnTo } from './returnTo'
 
 const inputClass = 'w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface focus:border-light-secondary focus-visible:ring-2 focus-visible:ring-light-secondary focus:outline-none'
-
-function getSafeReturnTo(state: unknown, search: string): string | null {
-  const fromState =
-    state && typeof state === 'object' && 'returnTo' in state
-      ? (state as { returnTo?: unknown }).returnTo
-      : undefined
-  const candidate = typeof fromState === 'string' ? fromState : new URLSearchParams(search).get('returnTo')
-  if (typeof candidate !== 'string' || !candidate.startsWith('/') || candidate.startsWith('//')) {
-    return null
-  }
-  return candidate
-}
 
 export function AuthPage({ mode }: { mode: 'register' | 'login' }) {
   const isRegistration = mode === 'register'
