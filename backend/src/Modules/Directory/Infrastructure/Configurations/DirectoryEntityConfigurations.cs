@@ -62,6 +62,7 @@ public class EstablishmentConfiguration : IEntityTypeConfiguration<Establishment
         builder.Property(x => x.Address).IsRequired().HasMaxLength(250);
         builder.Property(x => x.Phone).IsRequired().HasMaxLength(40);
         builder.Property(x => x.Email).HasMaxLength(150);
+        builder.Property(x => x.HasEmergency24h).IsRequired();
         builder.Property(x => x.IsActive).IsRequired();
 
         // Una localidad con establecimientos no se puede borrar por accidente

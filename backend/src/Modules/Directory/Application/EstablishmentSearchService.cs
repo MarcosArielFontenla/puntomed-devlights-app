@@ -16,12 +16,23 @@ public sealed class EstablishmentSearchService(
     /// <param name="specialtyId">
     /// de esa especialidad (la especialidad se deriva de la oferta profesional).
     /// </param>
-    public async Task<IReadOnlyList<EstablishmentDto>> SearchAsync(
+    public Task<IReadOnlyList<EstablishmentDto>> SearchAsync(
         Guid? localityId,
         Guid? specialtyId,
         CancellationToken cancellationToken = default)
+        => SearchAsync(localityId, specialtyId, false, cancellationToken);
+
+    /// <param name="onlyEmergency24h">
+    /// solo los que DECLARAN guardia de 24 hs. Como la base ya es "activos", nunca aparece un
+    /// establecimiento inactivo aunque tenga el indicador encendido.
+    /// </param>
+    public async Task<IReadOnlyList<EstablishmentDto>> SearchAsync(
+        Guid? localityId,
+        Guid? specialtyId,
+        bool onlyEmergency24h,
+        CancellationToken cancellationToken)
     {
-        // Base: igual que el listado y el detalle del directorio, solo establecimientos activos.
+        // solo establecimientos activos.
         var query = db.Establishments.AsNoTracking().Where(e => e.IsActive && e.Locality.IsActive);
 
         // Filtro por localidad: se resuelve en el schema "directory".
@@ -30,15 +41,21 @@ public sealed class EstablishmentSearchService(
             query = query.Where(e => e.LocalityId == localityId);
         }
 
+        // Filtro por guardia declarada: es un dato propio de Directory (no cruza módulos).
+        if (onlyEmergency24h)
+        {
+            query = query.Where(e => e.HasEmergency24h);
+        }
+
         // Filtro por especialidad: Directory no conoce a los profesionales. Pide los IDs
-        //    por el puerto y filtra SU PROPIA tabla con esa lista. Son dos consultas en dos
-        //    schemas distintos, combinadas por ID: no hay join entre schemas.
+        // por el puerto y filtra SU PROPIA tabla con esa lista. Son dos consultas en dos
+        // schemas distintos, combinadas por ID: no hay join entre schemas.
         if (specialtyId is not null)
         {
             var establishmentIds = (await specialtyLookup
                 .GetEstablishmentIdsAsync(specialtyId.Value, cancellationToken)).ToList();
 
-            // Atajo: si nadie ofrece esa especialidad, el resultado es vacío sin ir a la base.
+            //si nadie ofrece esa especialidad, el resultado es vacío sin ir a la base.
             if (establishmentIds.Count == 0)
             {
                 return [];
@@ -47,7 +64,6 @@ public sealed class EstablishmentSearchService(
             query = query.Where(e => establishmentIds.Contains(e.Id));
         }
 
-        // Se ordena ANTES de proyectar y se reutiliza el mismo
         // DTO para que el frontend pinte los resultados con la tarjeta existente.
         return await query
             .OrderBy(e => e.Name)

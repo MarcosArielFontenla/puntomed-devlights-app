@@ -1,13 +1,14 @@
 import { Link } from 'react-router'
 import { ImageWithFallback } from '../../../components/ImageWithFallback'
 import { formatLocation } from '../presentation'
+import { EmergencyBadge } from './EmergencyDeclaration'
 import type { Establishment } from '../types'
 
 /** Tarjeta de un centro médico (la usan el inicio y el listado). */
 export function CenterCard({ center }: { center: Establishment }) {
   return (
     <article className="h-full bg-light-surface-container-lowest rounded-lg border border-light-outline-variant overflow-hidden shadow-sm flex flex-col">
-      {/* El backend todavía no devuelve imágenes: se muestra el panel con ícono */}
+      {/* se muestra el panel con ícono */}
       <ImageWithFallback
         src=""
         alt={`Imagen de ${center.name}`}
@@ -44,6 +45,8 @@ export function CenterCard({ center }: { center: Establishment }) {
             </span>
             <span className="tabular-nums">{center.phone}</span>
           </p>
+
+          {center.hasEmergency24h && <EmergencyBadge />}
         </div>
 
         <div className="pt-3 border-t border-light-surface-container flex justify-end">

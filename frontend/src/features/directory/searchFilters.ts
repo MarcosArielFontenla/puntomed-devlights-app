@@ -4,7 +4,8 @@ import type { CatalogItem } from './types'
 /**
  * Filtros de búsqueda tal como viajan en la URL. Son los mismos parámetros que ya usan
  * el inicio (Home) y la ficha del profesional:
- *   ?q=<texto>&loc=<id de localidad>&esp=<nombre de la especialidad>
+ *   ?q=<texto>&loc=<id de localidad>&esp=<nombre de la especialidad>&guardia=1
+ * `guardia=1` solo aplica a la búsqueda de centros: deja los que declaran guardia de 24 hs.
  * Por eso la especialidad se guarda por NOMBRE en la URL (/profesionales?esp=Cardiología)
  * y se traduce a id recién al consultar la API.
  */
@@ -13,12 +14,15 @@ export interface SearchFilterValues {
   query: string
   localityId: string
   specialtyName: string
+  /** Solo centros que declaran guardia de 24 hs. */
+  emergency24h: boolean
 }
 
 /** Filtros que sí viajan al backend. Vacío o ausente = sin filtro. */
 export interface ServerFilters {
   localityId?: string
   specialtyId?: string
+  emergency24h?: boolean
 }
 
 const guidPattern = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i
@@ -30,6 +34,7 @@ export function readFilters(params: URLSearchParams): SearchFilterValues {
     query: params.get('q') ?? '',
     localityId: guidPattern.test(loc) ? loc : '',
     specialtyName: params.get('esp') ?? '',
+    emergency24h: params.get('guardia') === '1',
   }
 }
 
@@ -48,11 +53,12 @@ export function resolveSpecialty(specialties: CatalogItem[], name: string): Spec
   return match ? { kind: 'found', id: match.id } : { kind: 'unknown' }
 }
 
-/** Arma el query string solo con los filtros informados: "" o "?localityId=...&specialtyId=...". */
+/** Arma el query string solo con los filtros informados: "" o "?localityId=...&specialtyId=...&emergency24h=true". */
 export function buildSearchQuery(filters: ServerFilters): string {
   const params = new URLSearchParams()
   if (filters.localityId) params.set('localityId', filters.localityId)
   if (filters.specialtyId) params.set('specialtyId', filters.specialtyId)
+  if (filters.emergency24h) params.set('emergency24h', 'true')
   const query = params.toString()
   return query ? `?${query}` : ''
 }

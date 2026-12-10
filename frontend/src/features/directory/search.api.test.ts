@@ -62,3 +62,13 @@ it('trata un 404 como lista vacía y lanza ApiError ante un error del servidor',
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({}, { status: 500 })))
   await expect(searchEstablishments({})).rejects.toBeInstanceOf(ApiError)
 })
+it('pide solo los centros con guardia declarada combinando los demás filtros', async () => {
+  const fetchMock = vi.fn().mockResolvedValue(Response.json([]))
+  vi.stubGlobal('fetch', fetchMock)
+
+  await searchEstablishments({ localityId: 'l-1', emergency24h: true })
+  expect(fetchMock).toHaveBeenCalledWith(
+    expect.stringMatching(/\/api\/directory\/establishments\/search\?localityId=l-1&emergency24h=true$/),
+    expect.any(Object),
+  )
+})
