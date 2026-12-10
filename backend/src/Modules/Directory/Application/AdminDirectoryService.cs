@@ -8,14 +8,17 @@ namespace PuntoMed.Modules.Directory.Application;
 
 public sealed record AdminCatalogItem(Guid Id, string Name, bool IsActive);
 public sealed record AdminLocality(Guid Id, string Name, string Province, bool IsActive);
-public sealed record AdminEstablishment(Guid Id, string Name, string Address, string Phone, string? Email, Guid LocalityId, bool IsActive);
+public sealed record AdminEstablishment(Guid Id, string Name, string Address, string Phone, string? Email, Guid LocalityId, bool IsActive,
+    bool HasEmergency24h);
 public sealed record AdminDirectorySnapshot(IReadOnlyList<AdminCatalogItem> Specialties, IReadOnlyList<AdminCatalogItem> Coverages,
     IReadOnlyList<AdminLocality> Localities, IReadOnlyList<AdminEstablishment> Establishments);
 
 public sealed record NamedCatalogInput([Required, MaxLength(100)] string Name);
 public sealed record LocalityInput([Required, MaxLength(100)] string Name, [Required, MaxLength(100)] string Province);
 public sealed record EstablishmentInput([Required, MaxLength(200)] string Name, [Required, MaxLength(250)] string Address,
-    [Required, MaxLength(40)] string Phone, [MaxLength(150), EmailAddress] string? Email, Guid LocalityId);
+    [Required, MaxLength(40)] string Phone, [MaxLength(150), EmailAddress] string? Email, Guid LocalityId,
+    // null = no modificar el indicador (clientes que no lo envían no lo pisan)
+    bool? HasEmergency24h = null);
 
 public enum CatalogWriteStatus { Saved, Missing, Duplicate, InvalidLocality }
 public sealed record CatalogWriteResult(CatalogWriteStatus Status, Guid? Id = null);
@@ -28,7 +31,7 @@ public sealed class AdminDirectoryService(DirectoryDbContext db)
         await db.Localities.AsNoTracking().OrderBy(x => x.Name).ThenBy(x => x.Province)
             .Select(x => new AdminLocality(x.Id, x.Name, x.Province, x.IsActive)).ToListAsync(ct),
         await db.Establishments.AsNoTracking().OrderBy(x => x.Name).ThenBy(x => x.Id)
-            .Select(x => new AdminEstablishment(x.Id, x.Name, x.Address, x.Phone, x.Email, x.LocalityId, x.IsActive)).ToListAsync(ct));
+            .Select(x => new AdminEstablishment(x.Id, x.Name, x.Address, x.Phone, x.Email, x.LocalityId, x.IsActive, x.HasEmergency24h)).ToListAsync(ct));
 
     public Task<CatalogWriteResult> SaveSpecialtyAsync(Guid? id, NamedCatalogInput input, CancellationToken ct) =>
         SaveAsync(db.Specialties, id, entry => entry.Name = input.Name.Trim(), ct);
@@ -55,6 +58,7 @@ public sealed class AdminDirectoryService(DirectoryDbContext db)
             entry.Phone = input.Phone.Trim();
             entry.Email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim();
             entry.LocalityId = input.LocalityId;
+            if (input.HasEmergency24h is { } declaresEmergency) entry.HasEmergency24h = declaresEmergency;
         }, ct);
     }
 

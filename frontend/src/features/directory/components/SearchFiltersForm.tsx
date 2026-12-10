@@ -8,16 +8,17 @@ interface SearchFiltersFormProps {
   specialties: CatalogItem[]
   nameLabel: string
   namePlaceholder: string
+  /** Muestra la casilla "guardia de 24 hs" (solo tiene sentido en la búsqueda de centros). */
+  showEmergencyFilter?: boolean
   onChange: (key: FilterKey, value: string) => void
   onReset: () => void
 }
 
-// Mismo estilo de campo que ya usa CentersPage
 const fieldClass =
   'w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-secondary focus-visible:ring-2 focus-visible:ring-light-secondary focus:outline-none'
 
 /**
- * Filtros combinables: nombre (texto), localidad y especialidad.
+ * Filtros combinables: nombre (texto), localidad, especialidad y, en centros, guardia de 24 hs.
  * Lo usan la búsqueda de profesionales y la de centros, así ambos recorridos se ven y
  * se comportan igual.
  */
@@ -27,10 +28,13 @@ export function SearchFiltersForm({
   specialties,
   nameLabel,
   namePlaceholder,
+  showEmergencyFilter = false,
   onChange,
   onReset,
 }: SearchFiltersFormProps) {
-  const hasFilters = Boolean(filters.query || filters.localityId || filters.specialtyName)
+  const hasFilters = Boolean(
+    filters.query || filters.localityId || filters.specialtyName || (showEmergencyFilter && filters.emergency24h),
+  )
 
   // Si la URL trae una especialidad que no existe, el select la muestra como no disponible
   // en lugar de aparentar "Todas" (evita confundir al usuario).
@@ -104,6 +108,22 @@ export function SearchFiltersForm({
           Limpiar
         </button>
       </div>
+
+      {showEmergencyFilter && (
+        <div className="md:col-span-12">
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={filters.emergency24h}
+              onChange={(e) => onChange('guardia', e.target.checked ? '1' : '')}
+              className="h-4 w-4 accent-light-secondary"
+            />
+            <span className="font-label text-label-md text-light-on-surface">
+              Solo centros con guardia de 24 hs declarada
+            </span>
+          </label>
+        </div>
+      )}
     </div>
   )
 }

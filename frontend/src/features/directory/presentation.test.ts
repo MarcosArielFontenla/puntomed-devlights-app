@@ -15,6 +15,7 @@ const centers: Establishment[] = [
     province: 'Corrientes',
     phone: '+54 379 000-0001',
     email: null,
+    hasEmergency24h: true,
   },
   {
     id: '01e2b62e-da22-4e99-b995-dec5a423f282',
@@ -25,6 +26,7 @@ const centers: Establishment[] = [
     province: 'Corrientes',
     phone: '+54 3777 00-0003',
     email: 'turnos@litoral.puntomed.example',
+    hasEmergency24h: false,
   },
 ]
 

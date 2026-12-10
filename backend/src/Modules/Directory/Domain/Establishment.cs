@@ -1,7 +1,7 @@
 namespace PuntoMed.Modules.Directory.Domain;
 
 /// <summary>
-/// Establecimiento de salud (clínica, centro médico, consultorios...).
+/// Establecimiento de salud.
 /// </summary>
 public class Establishment : IAdminCatalogEntry
 {
@@ -18,6 +18,12 @@ public class Establishment : IAdminCatalogEntry
     // Relación con la localidad 
     public Guid LocalityId { get; set; }
     public Locality Locality { get; set; } = null!;
+
+    /// <summary>
+    /// Indicador DECLARATIVO de guardia de 24 horas: lo carga el Admin y se muestra como dato
+    /// ficticio de demostración. No es un estado en tiempo real ni implica atención garantizada.
+    /// </summary>
+    public bool HasEmergency24h { get; set; }
 
     public bool IsActive { get; set; } = true;
 }

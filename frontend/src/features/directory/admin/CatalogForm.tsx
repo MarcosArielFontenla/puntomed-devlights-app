@@ -9,7 +9,7 @@ type Props = {
   entry?: Entry
   localities: Locality[]
   pending: boolean
-  onSave: (values: Record<string, string | null>) => void
+  onSave: (values: Record<string, string | boolean | null>) => void
   onCancel: () => void
 }
 
@@ -21,12 +21,13 @@ export function CatalogForm({ catalog, entry, localities, pending, onSave, onCan
   const [phone, setPhone] = useState(center?.phone ?? '')
   const [email, setEmail] = useState(center?.email ?? '')
   const [localityId, setLocalityId] = useState(center?.localityId ?? '')
+  const [emergency24h, setEmergency24h] = useState(center?.hasEmergency24h ?? false)
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const values: Record<string, string | null> = { name: name.trim() }
+    const values: Record<string, string | boolean | null> = { name: name.trim() }
     if (catalog === 'localities') values.province = province.trim()
-    if (catalog === 'establishments') Object.assign(values, { address: address.trim(), phone: phone.trim(), email: email.trim() || null, localityId })
+    if (catalog === 'establishments') Object.assign(values, { address: address.trim(), phone: phone.trim(), email: email.trim() || null, localityId, hasEmergency24h: emergency24h })
     onSave(values)
   }
 
@@ -46,6 +47,10 @@ export function CatalogForm({ catalog, entry, localities, pending, onSave, onCan
           <label>Dirección<input className={inputClass} required maxLength={250} value={address} onChange={e => setAddress(e.target.value)} /></label>
           <label>Teléfono<input className={inputClass} required type="tel" maxLength={40} value={phone} onChange={e => setPhone(e.target.value)} /></label>
           <label>Correo electrónico (opcional)<input className={inputClass} type="email" maxLength={150} value={email} onChange={e => setEmail(e.target.value)} /></label>
+          <label className="flex items-center gap-2 sm:col-span-2">
+            <input type="checkbox" checked={emergency24h} onChange={e => setEmergency24h(e.target.checked)} />
+            Declara guardia de 24 hs (dato ficticio de demostración)
+          </label>
         </>}
         <div className="flex gap-2 sm:col-span-2">
           <button type="submit" className="rounded bg-light-primary px-4 py-2 font-label text-light-on-primary">{pending ? 'Guardando…' : 'Guardar'}</button>

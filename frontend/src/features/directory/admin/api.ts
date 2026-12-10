@@ -3,7 +3,9 @@ import type { AuthSession } from '../../identity/session'
 export type Catalog = 'specialties' | 'localities' | 'coverages' | 'establishments'
 export type CatalogItem = { id: string; name: string; isActive: boolean }
 export type Locality = CatalogItem & { province: string }
-export type Establishment = CatalogItem & { address: string; phone: string; email: string | null; localityId: string }
+export type Establishment = CatalogItem & {
+  address: string; phone: string; email: string | null; localityId: string; hasEmergency24h: boolean
+}
 export type Entry = CatalogItem | Locality | Establishment
 export type Catalogs = { specialties: CatalogItem[]; coverages: CatalogItem[]; localities: Locality[]; establishments: Establishment[] }
 

@@ -5,6 +5,7 @@ import { useApiData } from '../../../lib/useApiData'
 import { usePageTitle } from '../../../lib/usePageTitle'
 import { getLocalities, getSpecialties, searchEstablishments } from '../api'
 import { CenterCard } from '../components/CenterCard'
+import { EmergencyNotice } from '../components/EmergencyDeclaration'
 import { SearchFiltersForm } from '../components/SearchFiltersForm'
 import { filterCenters } from '../presentation'
 import { searchProfessionals } from '../../professionals/api'
@@ -27,7 +28,9 @@ export function DirectorySearchPage({ kind }: { kind: 'centers' | 'professionals
   const localities = useApiData(getLocalities)
   const specialties = useApiData(getSpecialties)
 
-  const hasFilters = Boolean(filters.query || filters.localityId || filters.specialtyName)
+  // La guardia de 24 hs solo existe en la búsqueda de centros
+  const emergency24h = !professionals && filters.emergency24h
+  const hasFilters = Boolean(filters.query || filters.localityId || filters.specialtyName || emergency24h)
 
   return (
     <main className="flex-1 max-w-[1280px] w-full mx-auto px-page-margin py-gutter-xl">
@@ -53,6 +56,7 @@ export function DirectorySearchPage({ kind }: { kind: 'centers' | 'professionals
           specialties={specialties.state.status === 'success' ? specialties.state.data : []}
           nameLabel={professionals ? "Nombre del profesional" : "Nombre del centro"}
           namePlaceholder={professionals ? "Ej. Sofía" : "Ej. Clínica Demo..."}
+          showEmergencyFilter={!professionals}
           onChange={updateFilter}
           onReset={resetFilters}
         />
@@ -85,9 +89,10 @@ export function DirectorySearchPage({ kind }: { kind: 'centers' | 'professionals
             // key = filtros que van al backend: al cambiarlos el componente se remonta y vuelve a
             // "cargando", así nunca se ven resultados viejos mientras llegan los nuevos.
             <Results
-              key={`${filters.localityId}|${specialtyId}`}
+              key={`${filters.localityId}|${specialtyId}|${emergency24h}`}
               localityId={filters.localityId}
               specialtyId={specialtyId}
+              emergency24h={emergency24h}
               query={filters.query}
               hasFilters={hasFilters}
               onReset={resetFilters}
@@ -102,24 +107,25 @@ export function DirectorySearchPage({ kind }: { kind: 'centers' | 'professionals
 interface ResultFilters {
   localityId: string
   specialtyId: string
+  emergency24h: boolean
   query: string
   hasFilters: boolean
   onReset: () => void
 }
 
-/** Consulta la API con localidad + especialidad y muestra carga, error, vacío o resultados. */
-function CentersResults({ localityId, specialtyId, query, hasFilters, onReset }: ResultFilters) {
+/** Consulta la API con localidad + especialidad y muestra resultados. */
+function CentersResults({ localityId, specialtyId, emergency24h, query, hasFilters, onReset }: ResultFilters) {
   // useCallback mantiene estable el fetcher mientras no cambien los filtros (lo exige useApiData)
   const fetcher = useCallback(
-    (signal: AbortSignal) => searchEstablishments({ localityId, specialtyId }, signal),
-    [localityId, specialtyId],
+    (signal: AbortSignal) => searchEstablishments({ localityId, specialtyId, emergency24h }, signal),
+    [localityId, specialtyId, emergency24h],
   )
   const { state, retry } = useApiData(fetcher)
 
   return (
     <AsyncContent state={state} onRetry={retry} isEmpty={() => false} emptyMessage="">
       {(centers) => {
-        // No hay centros y no se filtró nada: el catálogo todavía está vacío
+        // el catálogo todavía está vacío
         if (centers.length === 0 && !hasFilters) {
           return (
             <p className="font-body text-body-md text-light-on-surface-variant">
@@ -128,7 +134,7 @@ function CentersResults({ localityId, specialtyId, query, hasFilters, onReset }:
           )
         }
 
-        // El texto libre se aplica acá; la localidad ya vino filtrada desde la API
+        // El texto libre; la localidad ya vino filtrada desde la API
         const visible = filterCenters(centers, query, localityId)
 
         if (visible.length === 0) {
@@ -142,6 +148,12 @@ function CentersResults({ localityId, specialtyId, query, hasFilters, onReset }:
               <span className="tabular-nums font-semibold text-light-on-surface">{visible.length}</span>{' '}
               centros habilitados.
             </p>
+            {/* Si hay guardias a la vista, se aclara que son datos de demo y que la atención puede variar */}
+            {(emergency24h || visible.some((center) => center.hasEmergency24h)) && (
+              <div className="mb-gutter-md">
+                <EmergencyNotice />
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
               {visible.map((center) => (
                 <CenterCard key={center.id} center={center} />

@@ -2,7 +2,7 @@
 
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../../app/App'
 
@@ -45,6 +45,11 @@ function fillRegistration() {
   input('displayName', '  Ana Méndez ')
   input('email', 'ana@example.test')
   input('password', ' contraseña ficticia ')
+}
+
+function LocationProbe() {
+  const { pathname, search } = useLocation()
+  return <output>{pathname}{search}</output>
 }
 
 describe('Identity forms and navigation', () => {
@@ -200,6 +205,36 @@ describe('Identity forms and navigation', () => {
     input('password', 'contraseña')
     await submit()
     expect(container.textContent).toContain('Profesional no disponible')
+  })
+
+
+  it.each(['query', 'state', 'none', 'external'] as const)('handles the appointment context through header registration from %s', async (source) => {
+    const returnTo = '/reservar?professionalId=prof-1&startsAt=2026-12-08T12%3A00%3A00Z&endsAt=2026-12-08T12%3A30%3A00Z'
+    fetchApi
+      .mockResolvedValueOnce(new Response(null, { status: 201 }))
+      .mockResolvedValueOnce(Response.json({
+        tokenType: 'Bearer', accessToken: 'fictional-token', expiresAtUtc: new Date(Date.now() + 60000).toISOString(),
+      }))
+      .mockResolvedValueOnce(Response.json({ userId: 'u1', role: 'Patient', patientId: 'p1' }))
+      .mockImplementation(async (url: string) => url.endsWith('/health') ? Response.json({ status: 'ok' }) : new Response(null, { status: 404 }))
+
+    await act(async () => {
+      const entries = {
+        query: `/ingresar?returnTo=${encodeURIComponent(returnTo)}`,
+        state: { pathname: '/ingresar', state: { returnTo } },
+        none: '/ingresar',
+        external: '/ingresar?returnTo=https%3A%2F%2Fexample.test%2Freservar',
+      }
+      root.render(<MemoryRouter initialEntries={[entries[source]]}><App /><LocationProbe /></MemoryRouter>)
+    })
+    await act(async () => container.querySelector<HTMLAnchorElement>('header a[href="/registro"]')!.click())
+    fillRegistration()
+    await submit()
+    input('email', 'ana@example.test')
+    input('password', 'fictional password')
+    await submit()
+
+    expect(container.querySelector('output')?.textContent).toBe(source === 'query' || source === 'state' ? returnTo : '/centros')
   })
 
   it('ignora destinos returnTo externos inseguros tras ingresar como Paciente', async () => {

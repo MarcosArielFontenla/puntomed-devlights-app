@@ -89,6 +89,7 @@ export function AdminCatalogPage() {
               <strong>{entry.name}</strong>
               {'province' in entry && <p>{entry.province}</p>}
               {'address' in entry && <p>{entry.address} · {data.localities.find(l => l.id === entry.localityId)?.name} · {entry.phone}{entry.email && ' · ' + entry.email}</p>}
+              {'hasEmergency24h' in entry && entry.hasEmergency24h && <p>Declara guardia de 24 hs</p>}
               <span className={entry.isActive ? 'text-light-secondary' : 'text-light-on-surface-variant'}>{entry.isActive ? 'Activo' : 'Inactivo'}</span>
             </div>
             <div className="flex gap-2">
