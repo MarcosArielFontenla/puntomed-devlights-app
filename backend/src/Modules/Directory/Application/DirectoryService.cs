@@ -27,7 +27,8 @@ public sealed class DirectoryService : IDirectoryService
             e.Locality.Name,
             e.Locality.Province,
             e.Phone,
-            e.Email);
+            e.Email,
+            e.HasEmergency24h);
 
     public async Task<IReadOnlyList<LocalityDto>> GetLocalitiesAsync(CancellationToken ct = default)
     {

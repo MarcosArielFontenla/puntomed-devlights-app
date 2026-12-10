@@ -42,7 +42,6 @@ public static class DirectoryModule
 
         return services;
     }
-
     /// <summary>
     /// Ejecuta el seeder de datos demo. Se puede llamar varias veces.
     /// </summary>

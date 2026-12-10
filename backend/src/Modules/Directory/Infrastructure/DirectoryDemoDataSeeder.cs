@@ -52,26 +52,30 @@ public class DirectoryDemoDataSeeder
         ("Obra Social Demo Discontinuada", false), // inactiva 
     ];
 
+    // HasEmergency24h: guardia de 24 hs DECLARADA. El hospital inactivo también la
+    // declara a propósito, para comprobar que un establecimiento inactivo nunca aparece en el filtro.
     private static readonly (string Name, string Address, string Locality, string Province,
-        string Phone, string? Email, bool IsActive)[] EstablishmentData =
+        string Phone, string? Email, bool IsActive, bool HasEmergency24h)[] EstablishmentData =
     [
         ("Clínica Demo Santa Lucía", "Av. Demo 1234", "Corrientes", "Corrientes",
-            "+54 379 000-0001", "contacto@santalucia.puntomed.example", true),
+            "+54 379 000-0001", "contacto@santalucia.puntomed.example", true, true),
         ("Centro Médico Demo Costanera", "Calle Ficticia 456", "Corrientes", "Corrientes",
-            "+54 379 000-0002", "info@costanera.puntomed.example", true),
+            "+54 379 000-0002", "info@costanera.puntomed.example", true, false),
         ("Sanatorio Demo del Litoral", "Av. Ejemplo 789", "Goya", "Corrientes",
-            "+54 3777 00-0003", "turnos@litoral.puntomed.example", true),
+            "+54 3777 00-0003", "turnos@litoral.puntomed.example", true, true),
         ("Consultorios Demo Plaza", "Calle Muestra 321", "Goya", "Corrientes",
-            "+54 3777 00-0004", null, true),
+            "+54 3777 00-0004", null, true, false),
         ("Policlínico Demo Norte", "Av. Imaginaria 100", "Resistencia", "Chaco",
-            "+54 362 000-0005", "norte@policlinico.puntomed.example", true),
+            "+54 362 000-0005", "norte@policlinico.puntomed.example", true, true),
         ("Centro Demo Misionero", "Calle Inventada 55", "Posadas", "Misiones",
-            "+54 376 000-0006", "hola@misionero.puntomed.example", true),
+            "+54 376 000-0006", "hola@misionero.puntomed.example", true, false),
         ("Hospital Demo Regional", "Ruta Demo km 10", "Paso de los Libres", "Corrientes",
-            "+54 3772 00-0007", null, false), // inactivo 
+            "+54 3772 00-0007", null, false, true), // inactivo
     ];
 
-    /// <summary>Carga todo en el orden correcto.</summary>
+    /// <summary>
+    /// Carga todo en el orden correcto.
+    /// </summary>
     public async Task SeedAsync(CancellationToken ct = default)
     {
         await using var transaction = _db.Database.IsRelational()
@@ -97,6 +101,7 @@ public class DirectoryDemoDataSeeder
             Phone = item.Phone,
             Email = item.Email,
             IsActive = item.IsActive,
+            HasEmergency24h = item.HasEmergency24h,
         }));
 
         await _db.SaveChangesAsync(ct);

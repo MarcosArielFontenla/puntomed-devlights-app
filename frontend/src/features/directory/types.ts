@@ -19,4 +19,6 @@ export interface Establishment {
   province: string
   phone: string
   email: string | null
+  /** Guardia de 24 hs DECLARADA por el centro. */
+  hasEmergency24h: boolean
 }

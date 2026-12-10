@@ -5,6 +5,7 @@ import { ImageWithFallback } from '../../../components/ImageWithFallback'
 import { useApiData } from '../../../lib/useApiData'
 import { usePageTitle } from '../../../lib/usePageTitle'
 import { getEstablishment } from '../api'
+import { EmergencyBadge, EmergencyNotice } from '../components/EmergencyDeclaration'
 import { formatLocation } from '../presentation'
 
 const guidPattern = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i
@@ -83,6 +84,13 @@ function CenterDetail({ id }: { id: string }) {
                       Publicado
                     </span>
                   </div>
+
+                  {center.hasEmergency24h && (
+                    <div className="flex flex-col gap-2">
+                      <EmergencyBadge />
+                      <EmergencyNotice />
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md pt-gutter-md border-t border-light-surface-container">
                     <div>

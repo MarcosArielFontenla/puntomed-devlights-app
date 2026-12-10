@@ -115,3 +115,25 @@ it('el formulario de establecimientos ofrece solo localidades activas para nueva
   expect(view.querySelector('input[type=tel]')).not.toBeNull()
   expect(view.querySelector('input[type=email]')).not.toBeNull()
 })
+
+it('el Admin puede declarar la guardia de 24 hs de un establecimiento y se envía al guardar', async () => {
+  const locality = { id: 'loc-1', name: 'Activa', province: 'Chaco', isActive: true }
+  const center = { id: 'est-1', name: 'Centro demo', address: 'Calle 1', phone: '123', email: null,
+    localityId: 'loc-1', isActive: true, hasEmergency24h: false }
+  request.mockResolvedValueOnce(Response.json({ ...empty, localities: [locality], establishments: [center] }))
+  await render()
+  await click('Establecimientos')
+  await click('Editar')
+  const checkbox = view.querySelector('input[type=checkbox]') as HTMLInputElement
+  expect(checkbox.checked).toBe(false)
+  await act(async () => checkbox.click())
+  request.mockResolvedValueOnce(Response.json({ id: center.id })).mockResolvedValueOnce(
+    Response.json({ ...empty, localities: [locality], establishments: [{ ...center, hasEmergency24h: true }] }))
+  await click('Guardar')
+  expect(request).toHaveBeenCalledWith('/api/admin/directory/establishments/est-1', expect.objectContaining({
+    method: 'PUT',
+    body: JSON.stringify({ name: 'Centro demo', address: 'Calle 1', phone: '123', email: null,
+      localityId: 'loc-1', hasEmergency24h: true }),
+  }), expect.any(AbortSignal))
+  expect(view.textContent).toContain('Declara guardia de 24 hs')
+})

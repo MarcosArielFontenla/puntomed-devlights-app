@@ -13,6 +13,7 @@ const center = {
   province: 'Corrientes',
   phone: '+54 379 000-0001',
   email: null,
+  hasEmergency24h: true,
 }
 
 it('pide el listado de centros al endpoint público', async () => {
