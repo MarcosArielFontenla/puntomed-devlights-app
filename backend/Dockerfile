@@ -1,11 +1,11 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS build
 WORKDIR /src
 COPY global.json Directory.Build.props ./
 COPY src/ ./src/
 RUN dotnet restore src/API/PuntoMed.API.csproj --locked-mode
 RUN dotnet publish src/API/PuntoMed.API.csproj -c Release --no-restore -o /app/publish
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16
 WORKDIR /app
 COPY --from=build /app/publish .
 # Render Shell requires a login shell and a private .ssh directory for the runtime user.
