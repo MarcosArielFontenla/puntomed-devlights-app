@@ -24,7 +24,7 @@ export function PublicFooter() {
             ·
           </span>
           <Link
-            to="/ingresar"
+            to="/admin"
             className="hover:text-light-primary transition-colors duration-state-change whitespace-nowrap"
           >
             Acceso Administrador

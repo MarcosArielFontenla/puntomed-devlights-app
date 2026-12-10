@@ -4,9 +4,7 @@ using PuntoMed.Modules.Directory.Domain;
 namespace PuntoMed.Modules.Directory.Infrastructure;
 
 /// <summary>
-/// Carga datos demo FICTICIOS. Se puede ejecutar N veces y no duplica
-/// solo inserta lo que todavía no existe.
-/// Nunca pisa registros existentes, así que no pierde cambios hechos a mano.
+/// Inicializa con datos ficticios solo los directorios vacíos y respeta los datos ya administrados.
 /// Incluye algunos registros inactivos a propósito, para poder comprobar que se excluyen.
 /// </summary>
 public class DirectoryDemoDataSeeder
@@ -76,96 +74,32 @@ public class DirectoryDemoDataSeeder
     /// <summary>Carga todo en el orden correcto.</summary>
     public async Task SeedAsync(CancellationToken ct = default)
     {
-        await SeedLocalitiesAsync(ct);
-        await SeedSpecialtiesAsync(ct);
-        await SeedCoveragesAsync(ct);
-        await SeedEstablishmentsAsync(ct);
-    }
-
-    private async Task SeedLocalitiesAsync(CancellationToken ct)
-    {
-        // Claves que ya existen en la base
-        var existing = (await _db.Localities
-                .Select(l => new { l.Name, l.Province })
-                .ToListAsync(ct))
-            .Select(l => (l.Name, l.Province))
-            .ToHashSet();
-
-        // Agregamos solo las que faltan
-        foreach (var (name, province) in LocalityData)
+        await using var transaction = _db.Database.IsRelational()
+            ? await _db.Database.BeginTransactionAsync(ct) : null;
+        if (_db.Database.IsNpgsql())
         {
-            if (!existing.Contains((name, province)))
-            {
-                _db.Localities.Add(new Locality { Name = name, Province = province, IsActive = true });
-            }
+            // Dos arranques simultáneos deben compartir un único bootstrap.
+            await _db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(413821, 13)", ct);
         }
+        if (await _db.Localities.AnyAsync(ct) || await _db.Specialties.AnyAsync(ct) ||
+            await _db.Coverages.AnyAsync(ct) || await _db.Establishments.AnyAsync(ct)) return;
+
+        var localities = LocalityData.ToDictionary(key => key,
+            key => new Locality { Name = key.Name, Province = key.Province, IsActive = true });
+        _db.Localities.AddRange(localities.Values);
+        _db.Specialties.AddRange(SpecialtyData.Select(x => new Specialty { Name = x.Name, IsActive = x.IsActive }));
+        _db.Coverages.AddRange(CoverageData.Select(x => new Coverage { Name = x.Name, IsActive = x.IsActive }));
+        _db.Establishments.AddRange(EstablishmentData.Select(item => new Establishment
+        {
+            Name = item.Name,
+            Address = item.Address,
+            Locality = localities[(item.Locality, item.Province)],
+            Phone = item.Phone,
+            Email = item.Email,
+            IsActive = item.IsActive,
+        }));
 
         await _db.SaveChangesAsync(ct);
-    }
-
-    private async Task SeedSpecialtiesAsync(CancellationToken ct)
-    {
-        var existing = (await _db.Specialties.Select(s => s.Name).ToListAsync(ct)).ToHashSet();
-
-        foreach (var (name, isActive) in SpecialtyData)
-        {
-            if (!existing.Contains(name))
-            {
-                _db.Specialties.Add(new Specialty { Name = name, IsActive = isActive });
-            }
-        }
-
-        await _db.SaveChangesAsync(ct);
-    }
-
-    private async Task SeedCoveragesAsync(CancellationToken ct)
-    {
-        var existing = (await _db.Coverages.Select(c => c.Name).ToListAsync(ct)).ToHashSet();
-
-        foreach (var (name, isActive) in CoverageData)
-        {
-            if (!existing.Contains(name))
-            {
-                _db.Coverages.Add(new Coverage { Name = name, IsActive = isActive });
-            }
-        }
-
-        await _db.SaveChangesAsync(ct);
-    }
-
-    private async Task SeedEstablishmentsAsync(CancellationToken ct)
-    {
-        // (Nombre, Provincia) -> Id, para resolver la FK de cada establecimiento
-        var localityIds = await _db.Localities
-            .ToDictionaryAsync(l => (l.Name, l.Province), l => l.Id, ct);
-
-        // Establecimientos existentes: (Nombre, LocalityId)
-        var existing = (await _db.Establishments
-                .Select(e => new { e.Name, e.LocalityId })
-                .ToListAsync(ct))
-            .Select(e => (e.Name, e.LocalityId))
-            .ToHashSet();
-
-        foreach (var item in EstablishmentData)
-        {
-            var localityId = localityIds[(item.Locality, item.Province)];
-
-            if (existing.Contains((item.Name, localityId)))
-            {
-                continue; // ya está cargado: no duplicar
-            }
-
-            _db.Establishments.Add(new Establishment
-            {
-                Name = item.Name,
-                Address = item.Address,
-                LocalityId = localityId,
-                Phone = item.Phone,
-                Email = item.Email,
-                IsActive = item.IsActive,
-            });
-        }
-
-        await _db.SaveChangesAsync(ct);
+        if (transaction is not null) await transaction.CommitAsync(ct);
     }
 }

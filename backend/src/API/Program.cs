@@ -3,6 +3,7 @@ using PuntoMed.Modules.Directory;
 using PuntoMed.Modules.Professionals;
 using PuntoMed.Modules.Scheduling;
 using PuntoMed.Modules.Appointments;
+using PuntoMed.Modules.Appointments.Application;
 using PuntoMed.API.Commands;
 using PuntoMed.API.Controllers;
 using PuntoMed.API.Registration;
@@ -61,6 +62,7 @@ builder.Services.AddScoped<IScheduleProfessionalLookup, ScheduleProfessionalLook
 builder.Services.AddScoped<IPublicProfessionalVisibilityLookup, PublicProfessionalVisibilityLookup>();
 builder.Services.AddScoped<IProfessionalOccupancyLookup, ProfessionalOccupancyLookup>();
 builder.Services.AddAppointmentsModule(connectionString);
+builder.Services.AddScoped<IBookableSlotLookup, BookableSlotLookup>();
 if (!provisionIdentity)
 {
     builder.Services.AddIdentityAuthentication();

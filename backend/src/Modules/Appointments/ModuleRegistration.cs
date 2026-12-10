@@ -9,6 +9,7 @@ public static class ModuleRegistration
 {
     public static IServiceCollection AddAppointmentsModule(this IServiceCollection services, string? connectionString = null)
     {
+        services.AddScoped<ProfessionalAgenda>();
         services.AddDbContext<AppointmentsDbContext>(options =>
         {
             if (string.IsNullOrWhiteSpace(connectionString))
@@ -20,6 +21,8 @@ public static class ModuleRegistration
                 postgres.MigrationsHistoryTable("__EFMigrationsHistory", AppointmentsDbContext.Schema));
         });
 
-        return services.AddScoped<IAppointmentOccupancyReader, EfAppointmentOccupancyReader>();
+        return services.AddScoped<IAppointmentOccupancyReader, EfAppointmentOccupancyReader>()
+            .AddScoped<PatientAppointments>()
+            .AddScoped<BookingService>();
     }
 }

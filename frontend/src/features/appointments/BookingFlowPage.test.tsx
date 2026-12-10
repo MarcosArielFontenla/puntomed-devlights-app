@@ -129,6 +129,7 @@ describe('BookingFlowPage', () => {
       root.render(
         <MemoryRouter>
           <BookingFlowContent
+            session={createFakeSession(null)}
             profile={sampleProfile}
             availability={sampleAvailability}
             initialStartsAt="2026-12-08T12:00:00Z"
@@ -165,11 +166,15 @@ describe('BookingFlowPage', () => {
     expect(container.textContent).not.toContain('Volver a Profesionales')
   })
 
-  it('muestra vista previa estática en Paso 4 sin confirmar en backend', async () => {
+  it('muestra el código de reserva solo después de que la API confirma', async () => {
+    const session = createFakeSession(null)
+    let finish!: (response: Response) => void
+    vi.mocked(session.authorizedFetch).mockReturnValue(new Promise(resolve => { finish = resolve }))
     await act(async () => {
       root.render(
         <MemoryRouter>
           <BookingFlowContent
+            session={session}
             profile={sampleProfile}
             availability={sampleAvailability}
             initialStartsAt="2026-12-08T12:00:00Z"
@@ -178,12 +183,47 @@ describe('BookingFlowPage', () => {
       )
     })
 
-    const previewConfirmButton = [...container.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Confirmar turno (vista previa)'),
-    )!
-    await act(async () => previewConfirmButton.click())
+    const confirm = [...container.querySelectorAll('button')].find((b) => b.textContent?.includes('Confirmar turno'))!
+    await act(async () => confirm.click())
+    expect(confirm.disabled).toBe(true)
+    expect(container.textContent).not.toContain('Turno confirmado')
+    expect(session.authorizedFetch).toHaveBeenCalledWith('/api/appointments', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ professionalId: sampleProfile.id, startsAtUtc: '2026-12-08T12:00:00Z' }),
+    }))
+    await act(async () => finish(Response.json({ id: 'turno-demo' }, { status: 201 })))
+    expect(container.textContent).toContain('Turno confirmado')
+    expect(container.textContent).toContain('turno-demo')
+  })
 
-    expect(container.textContent).toContain('Vista previa de reserva')
-    expect(container.textContent).toContain('próximamente')
+  it('avisa al regresar del login si el horario elegido ya no figura', async () => {
+    await act(async () => root.render(
+      <MemoryRouter><BookingFlowContent profile={sampleProfile} session={createFakeSession(null)}
+        availability={sampleAvailability} initialStartsAt="2026-12-08T13:00:00Z" /></MemoryRouter>,
+    ))
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('ya no está disponible')
+    expect(container.textContent).toContain('1. Elegí una fecha')
+  })
+
+  it('ante un conflicto vuelve a consultar y ofrece los horarios restantes', async () => {
+    const session = createFakeSession(null)
+    vi.mocked(session.authorizedFetch).mockResolvedValue(new Response(null, { status: 409 }))
+    const day = sampleAvailability.days[0]
+    const fetch = vi.fn().mockResolvedValue(Response.json({
+      ...sampleAvailability, days: [{ ...day, slots: [day.slots[1]] }],
+    }))
+    vi.stubGlobal('fetch', fetch)
+    await act(async () => root.render(
+      <MemoryRouter><BookingFlowContent profile={sampleProfile} session={session}
+        availability={sampleAvailability} initialStartsAt={day.slots[0].startsAtUtc} /></MemoryRouter>,
+    ))
+    const button = (label: string) => [...container.querySelectorAll('button')].find(b => b.textContent?.includes(label))!
+    await act(async () => button('Confirmar turno').click())
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('ya no está disponible')
+    await act(async () => button('Continuar a horario').click())
+    expect(button('09:00')).toBeUndefined()
+    expect(button('16:00')).toBeDefined()
+    expect(container.textContent).not.toContain('Turno confirmado')
   })
 })

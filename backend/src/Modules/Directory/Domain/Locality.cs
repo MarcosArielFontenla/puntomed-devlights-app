@@ -3,7 +3,7 @@ namespace PuntoMed.Modules.Directory.Domain;
 /// <summary>
 /// Localidad donde puede estar un establecimiento.
 /// </summary>
-public class Locality
+public class Locality : IAdminCatalogEntry
 {
     public Guid Id { get; set; }
 

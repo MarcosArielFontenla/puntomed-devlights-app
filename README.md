@@ -204,6 +204,8 @@ npm run build
 
 `npm run test` ejecuta Vitest una vez. GitHub Actions reproduce estas verificaciones por cada PR y cada push a la rama predeterminada.
 
+Para probar la competencia por un turno, configurá `PUNTOMED_BOOKING_API_TEST_CONNECTION` con la conexión a una base PostgreSQL de prueba llamada `puntomed_booking_api_test` en `127.0.0.1`, en un puerto distinto del de desarrollo (55432). Desde `backend/`, ejecutá `dotnet test --filter FullyQualifiedName~BookingApiTests`. La prueba aplica las migraciones, registra dos pacientes y comprueba que dos solicitudes simultáneas dejan una sola reserva confirmada. La conexión es opcional para el resto de la suite.
+
 ## PostgreSQL de desarrollo
 
 Para trabajar en datos, cada integrante levanta PostgreSQL 17 en su máquina. El health y sus pruebas siguen funcionando sin base. Con Docker y Docker Compose v2 o posterior en ejecución, usar desde la raíz:
@@ -216,6 +218,12 @@ docker compose ps postgres
 El script crea `puntomed_dev` en `127.0.0.1:55432`, espera una consulta SQL exitosa y configura `ConnectionStrings:DefaultConnection` en los user-secrets de la API. Genera una contraseña por máquina en `.puntomed-dev-password.key`, excluida de Git. Conservá ese archivo junto al volumen. Si ya tenías otra conexión, el script la conserva y te avisa. Para elegir la local, respaldá el valor anterior en privado, ejecutá `dotnet user-secrets remove "ConnectionStrings:DefaultConnection" --project backend/src/API/PuntoMed.API.csproj` y repetí el arranque.
 
 Para detener la base, usá `docker compose stop postgres`. Al volver a ejecutar el script se reutilizan los datos y la credencial. Si el puerto está ocupado, liberalo antes de arrancar. La base de demo se configura por separado en el host con `ConnectionStrings__DefaultConnection`. Las variables `VITE_` son públicas en el navegador.
+
+Con los datos demo habilitados, Directory inicializa los cuatro catálogos juntos solo cuando están vacíos. Si la base ya tiene registros, incluso una carga parcial, conserva los datos. Así un reinicio después de renombrar o desactivar un catálogo mantiene la edición administrativa.
+
+### Administración de catálogos
+
+Con una cuenta Admin, abrí `/admin/catalogos`. Podés crear, editar, desactivar y reactivar especialidades, localidades, coberturas y establecimientos. Al desactivar una localidad también dejan de ofrecerse sus establecimientos en el directorio público. Para probar la API y la integración con reservas, configurá `PUNTOMED_ADMIN_DIRECTORY_TEST_CONNECTION` para una base descartable `puntomed_admin_directory_test` en `127.0.0.1`, con un puerto distinto de 55432. Desde `backend/`, ejecutá `dotnet test --filter FullyQualifiedName~AdminDirectoryApiTests`.
 
 ### Migraciones por módulo
 

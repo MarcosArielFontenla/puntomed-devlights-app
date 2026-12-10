@@ -141,6 +141,20 @@ public class EstablishmentSearchTests
         Assert.Equal(santaLucia, Assert.Single(result).Id);
     }
 
+    [Fact]
+    public async Task Excluye_centros_de_localidades_inactivas_aunque_tengan_oferta()
+    {
+        await using var db = await CreateSeededDbAsync();
+        var locality = await db.Localities.SingleAsync(l => l.Name == "Goya");
+        var center = await CenterId(db, "Consultorios Demo Plaza");
+        locality.IsActive = false;
+        await db.SaveChangesAsync();
+        var search = new EstablishmentSearchService(db, new FakeSpecialtyLookup(center));
+
+        Assert.DoesNotContain(await search.SearchAsync(null, null), e => e.LocalityId == locality.Id);
+        Assert.Empty(await search.SearchAsync(locality.Id, Guid.NewGuid()));
+    }
+
     // ---- Contrato público consumido por Professionals ----
 
     private static async Task<(ServiceProvider Provider, IDirectorySearchLookup Lookup, DirectoryDbContext Db)>

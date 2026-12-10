@@ -22,7 +22,7 @@ public sealed class EstablishmentSearchService(
         CancellationToken cancellationToken = default)
     {
         // Base: igual que el listado y el detalle del directorio, solo establecimientos activos.
-        var query = db.Establishments.AsNoTracking().Where(e => e.IsActive);
+        var query = db.Establishments.AsNoTracking().Where(e => e.IsActive && e.Locality.IsActive);
 
         // Filtro por localidad: se resuelve en el schema "directory".
         if (localityId is not null)

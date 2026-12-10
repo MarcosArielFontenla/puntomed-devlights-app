@@ -161,7 +161,7 @@ describe('Identity forms and navigation', () => {
   it.each([
     ['Patient', 'Paciente', '/centros'],
     ['Professional', 'Mi espacio', '/mi-perfil'],
-    ['Admin', 'Administración', '/'],
+    ['Admin', 'Administración', '/admin'],
   ])('uses the %s destination and exposes logout in desktop and mobile navigation', async (role, label, destination) => {
     fetchApi.mockResolvedValueOnce(Response.json({
       tokenType: 'Bearer', accessToken: 'fictional-token', expiresAtUtc: new Date(Date.now() + 60000).toISOString(),

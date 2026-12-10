@@ -18,6 +18,7 @@ public static class DirectoryModule
         this IServiceCollection services,
         string? connectionString)
     {
+        services.AddScoped<AdminDirectoryService>();
         services.AddDbContext<DirectoryDbContext>(options =>
         {
             if (string.IsNullOrWhiteSpace(connectionString))
@@ -34,6 +35,7 @@ public static class DirectoryModule
 
         services.AddScoped<IDirectoryService, DirectoryService>();
         services.AddScoped<IProfessionalDirectoryLookup, ProfessionalDirectoryLookup>();
+        services.AddScoped<IProfessionalReferenceNames, ProfessionalReferenceNameLookup>();
 
         // Búsqueda combinada de establecimientos y contrato público para el buscador de profesionales
         services.AddScoped<EstablishmentSearchService>();
