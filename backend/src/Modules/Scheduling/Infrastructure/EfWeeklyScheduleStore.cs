@@ -5,7 +5,7 @@ using PuntoMed.Modules.Scheduling.Domain;
 
 namespace PuntoMed.Modules.Scheduling.Infrastructure;
 
-internal sealed class EfWeeklyScheduleStore(SchedulingDbContext context) : IWeeklyScheduleStore
+internal sealed class EfWeeklyScheduleStore(SchedulingDbContext context) : IWeeklyScheduleStore, IWeeklyScheduleInitializer
 {
     public async Task<IReadOnlyList<WorkingInterval>> GetAsync(Guid professionalId,
         CancellationToken cancellationToken = default)
@@ -50,6 +50,22 @@ internal sealed class EfWeeklyScheduleStore(SchedulingDbContext context) : IWeek
 
         return replacement.Select(interval => new WorkingInterval(
             interval.DayOfWeek, interval.StartTime, interval.EndTime)).ToArray();
+    }
+
+    public async Task<bool> InitializeAsync(Guid professionalId, IEnumerable<WorkingInterval> intervals, CancellationToken ct)
+    {
+        var initial = WeeklySchedule.Create(professionalId, intervals);
+        await using var transaction = await context.Database.BeginTransactionAsync(ct);
+        var created = await context.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO scheduling.schedule_owners ("ProfessionalId") VALUES ({professionalId})
+            ON CONFLICT ("ProfessionalId") DO NOTHING
+            """, ct);
+        if (created == 0) return false;
+
+        context.WorkingSchedules.AddRange(initial);
+        await context.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return true;
     }
 
     private IQueryable<WorkingSchedule> ForProfessional(Guid professionalId) =>
