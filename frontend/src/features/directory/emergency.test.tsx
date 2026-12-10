@@ -44,6 +44,7 @@ const filters: SearchFilterValues = {
   query: '',
   localityId: '',
   specialtyName: '',
+  coverageId: '',
   emergency24h: true,
 }
 

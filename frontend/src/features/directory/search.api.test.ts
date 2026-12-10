@@ -24,11 +24,11 @@ it('busca profesionales enviando solo los filtros informados', async () => {
   const fetchMock = vi.fn().mockResolvedValue(Response.json([professional]))
   vi.stubGlobal('fetch', fetchMock)
 
-  await expect(searchProfessionals({ localityId: 'l-1', specialtyId: 's-1' })).resolves.toEqual([
+  await expect(searchProfessionals({ localityId: 'l-1', specialtyId: 's-1', coverageId: 'c-1' })).resolves.toEqual([
     professional,
   ])
   expect(fetchMock).toHaveBeenCalledWith(
-    expect.stringMatching(/\/api\/professionals\/search\?localityId=l-1&specialtyId=s-1$/),
+    expect.stringMatching(/\/api\/professionals\/search\?localityId=l-1&specialtyId=s-1&coverageId=c-1$/),
     expect.any(Object),
   )
 })

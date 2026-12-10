@@ -1,11 +1,19 @@
 import { expect, it } from 'vitest'
 import { buildSearchQuery, matchesName, readFilters, resolveSpecialty } from './searchFilters'
 
-it('conserva los filtros de la URL y descarta una localidad mal formada', () => {
+it('conserva los filtros de la URL y descarta localidad o cobertura mal formadas', () => {
   const id = '7af043d5-8e8b-4b39-99de-68010c37c1d2'
-  expect(readFilters(new URLSearchParams({ loc: id, q: 'Sofía', esp: 'Cardiología' })))
-    .toEqual({ localityId: id, query: 'Sofía', specialtyName: 'Cardiología', emergency24h: false })
-  expect(readFilters(new URLSearchParams('loc=xyz')).localityId).toBe('')
+  const covId = '3fa85f64-5717-4562-b3fc-2c963f66afa6'
+  expect(readFilters(new URLSearchParams({ loc: id, q: 'Sofía', esp: 'Cardiología', cob: covId })))
+    .toEqual({ localityId: id, query: 'Sofía', specialtyName: 'Cardiología', coverageId: covId, emergency24h: false })
+  expect(readFilters(new URLSearchParams('loc=xyz&cob=invalido')))
+    .toMatchObject({ localityId: '', coverageId: '' })
+})
+
+it('arma el query string incluyendo coverageId solo cuando se informa', () => {
+  expect(buildSearchQuery({ localityId: 'l-1', specialtyId: 's-1', coverageId: 'c-1' }))
+    .toBe('?localityId=l-1&specialtyId=s-1&coverageId=c-1')
+  expect(buildSearchQuery({ localityId: '', specialtyId: '', coverageId: '' })).toBe('')
 })
 
 it('distingue una especialidad desconocida del filtro vacío y compara sin tildes', () => {

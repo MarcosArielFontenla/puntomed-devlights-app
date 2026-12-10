@@ -1,0 +1,167 @@
+// @vitest-environment jsdom
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DirectorySearchPage } from './pages/DirectorySearchPage'
+
+const localityId = '11111111-1111-1111-1111-111111111111'
+const specialtyId = '22222222-2222-2222-2222-222222222222'
+const osdeId = '33333333-3333-3333-3333-333333333333'
+const pamiId = '44444444-4444-4444-4444-444444444444'
+const galenoId = '55555555-5555-5555-5555-555555555555'
+
+const sofia = {
+  id: 'aaaa1111-1111-1111-1111-111111111111',
+  name: 'Dra. Sofía Demo',
+  acceptsPrivateCare: true,
+  specialty: { id: specialtyId, name: 'Cardiología' },
+  establishment: {
+    id: 'e-1',
+    name: 'Clínica Demo Santa Lucía',
+    address: 'Av. Demo 1234',
+    contact: '+54 379 000-0001',
+    location: { id: localityId, name: 'Corrientes' },
+    province: 'Corrientes',
+  },
+}
+
+const martin = {
+  id: 'bbbb2222-2222-2222-2222-222222222222',
+  name: 'Dr. Martín Ejemplo',
+  acceptsPrivateCare: true,
+  specialty: { id: specialtyId, name: 'Cardiología' },
+  establishment: {
+    id: 'e-2',
+    name: 'Centro Médico Demo Costanera',
+    address: 'Calle Ficticia 456',
+    contact: '+54 379 000-0002',
+    location: { id: localityId, name: 'Corrientes' },
+    province: 'Corrientes',
+  },
+}
+
+let root: Root
+let container: HTMLDivElement
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+})
+
+afterEach(async () => {
+  await act(async () => root.unmount())
+  container.remove()
+  vi.unstubAllGlobals()
+})
+
+function stubDirectoryFetch() {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input)
+    if (url.endsWith('/api/directory/localities')) {
+      return Response.json([{ id: localityId, name: 'Corrientes', province: 'Corrientes' }])
+    }
+    if (url.endsWith('/api/directory/specialties')) {
+      return Response.json([{ id: specialtyId, name: 'Cardiología' }])
+    }
+    if (url.endsWith('/api/directory/coverages')) {
+      return Response.json([
+        { id: osdeId, name: 'OSDE' },
+        { id: pamiId, name: 'PAMI' },
+        { id: galenoId, name: 'Galeno' },
+      ])
+    }
+    if (url.includes('/api/directory/establishments/search')) {
+      return Response.json([])
+    }
+    if (url.includes('/api/professionals/search')) {
+      const parsed = new URL(url, 'http://localhost')
+      const coverage = parsed.searchParams.get('coverageId')
+      if (coverage === osdeId) return Response.json([sofia])
+      if (coverage === pamiId) return Response.json([martin])
+      if (coverage === galenoId) return Response.json([])
+      return Response.json([sofia, martin])
+    }
+    return new Response(null, { status: 404 })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+async function renderPage(initialEntry: string, kind: 'professionals' | 'centers') {
+  await act(async () => {
+    root.render(
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <Routes>
+          <Route path="/profesionales" element={<DirectorySearchPage kind={kind} />} />
+          <Route path="/centros" element={<DirectorySearchPage kind={kind} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+  })
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+}
+
+async function selectValue(labelId: string, value: string) {
+  const select = container.querySelector(`select[aria-labelledby="${labelId}"]`) as HTMLSelectElement | null
+  expect(select).not.toBeNull()
+  await act(async () => {
+    select!.value = value
+    select!.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+}
+
+describe('DirectorySearchPage — filtro por cobertura', () => {
+  it('distingue profesionales al filtrar por cobertura, combina filtros, muestra estado vacío y recupera resultados al limpiar', async () => {
+    const fetchMock = stubDirectoryFetch()
+    await renderPage('/profesionales', 'professionals')
+
+    expect(container.textContent).toContain('Dra. Sofía Demo')
+    expect(container.textContent).toContain('Dr. Martín Ejemplo')
+
+    await selectValue('search-coverage', osdeId)
+    expect(container.textContent).toContain('Dra. Sofía Demo')
+    expect(container.textContent).not.toContain('Dr. Martín Ejemplo')
+
+    await selectValue('search-locality', localityId)
+    await selectValue('search-specialty', 'Cardiología')
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(
+        new RegExp(`/api/professionals/search\\?localityId=${localityId}&specialtyId=${specialtyId}&coverageId=${osdeId}$`),
+      ),
+      expect.any(Object),
+    )
+
+    await selectValue('search-coverage', galenoId)
+    expect(container.textContent).toContain('No encontramos profesionales con esos filtros')
+
+    const clearEmptyButton = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Limpiar filtros'),
+    )
+    expect(clearEmptyButton).toBeDefined()
+    await act(async () => {
+      clearEmptyButton!.click()
+    })
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect(container.textContent).toContain('Dra. Sofía Demo')
+    expect(container.textContent).toContain('Dr. Martín Ejemplo')
+  })
+
+  it('no muestra el selector de cobertura ni consulta /api/directory/coverages en centros', async () => {
+    const fetchMock = stubDirectoryFetch()
+    await renderPage('/centros', 'centers')
+
+    expect(container.querySelector('select[aria-labelledby="search-coverage"]')).toBeNull()
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/api/directory/coverages'))).toBe(false)
+  })
+})

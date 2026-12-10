@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { AsyncContent } from '../../../components/AsyncContent'
 import { useApiData } from '../../../lib/useApiData'
 import { usePageTitle } from '../../../lib/usePageTitle'
-import { getLocalities, getSpecialties, searchEstablishments } from '../api'
+import { getCoverages, getLocalities, getSpecialties, searchEstablishments } from '../api'
 import { CenterCard } from '../components/CenterCard'
 import { EmergencyNotice } from '../components/EmergencyDeclaration'
 import { SearchFiltersForm } from '../components/SearchFiltersForm'
@@ -27,10 +27,16 @@ export function DirectorySearchPage({ kind }: { kind: 'centers' | 'professionals
 
   const localities = useApiData(getLocalities)
   const specialties = useApiData(getSpecialties)
+  const coveragesFetcher = useCallback(
+    (signal: AbortSignal) => (professionals ? getCoverages(signal) : Promise.resolve([])),
+    [professionals],
+  )
+  const coverages = useApiData(coveragesFetcher)
 
-  // La guardia de 24 hs solo existe en la búsqueda de centros
+  // La cobertura solo existe en profesionales; la guardia de 24 hs solo en centros
+  const coverageId = professionals ? filters.coverageId : ''
   const emergency24h = !professionals && filters.emergency24h
-  const hasFilters = Boolean(filters.query || filters.localityId || filters.specialtyName || emergency24h)
+  const hasFilters = Boolean(filters.query || filters.localityId || filters.specialtyName || coverageId || emergency24h)
 
   return (
     <main className="flex-1 max-w-[1280px] w-full mx-auto px-page-margin py-gutter-xl">
@@ -54,8 +60,10 @@ export function DirectorySearchPage({ kind }: { kind: 'centers' | 'professionals
           filters={filters}
           localities={localities.state.status === 'success' ? localities.state.data : []}
           specialties={specialties.state.status === 'success' ? specialties.state.data : []}
+          coverages={coverages.state.status === 'success' ? coverages.state.data : []}
           nameLabel={professionals ? "Nombre del profesional" : "Nombre del centro"}
           namePlaceholder={professionals ? "Ej. Sofía" : "Ej. Clínica Demo..."}
+          showCoverageFilter={professionals}
           showEmergencyFilter={!professionals}
           onChange={updateFilter}
           onReset={resetFilters}
@@ -89,9 +97,10 @@ export function DirectorySearchPage({ kind }: { kind: 'centers' | 'professionals
             // key = filtros que van al backend: al cambiarlos el componente se remonta y vuelve a
             // "cargando", así nunca se ven resultados viejos mientras llegan los nuevos.
             <Results
-              key={`${filters.localityId}|${specialtyId}|${emergency24h}`}
+              key={`${filters.localityId}|${specialtyId}|${coverageId}|${emergency24h}`}
               localityId={filters.localityId}
               specialtyId={specialtyId}
+              coverageId={coverageId}
               emergency24h={emergency24h}
               query={filters.query}
               hasFilters={hasFilters}
@@ -107,6 +116,7 @@ export function DirectorySearchPage({ kind }: { kind: 'centers' | 'professionals
 interface ResultFilters {
   localityId: string
   specialtyId: string
+  coverageId: string
   emergency24h: boolean
   query: string
   hasFilters: boolean
@@ -166,10 +176,10 @@ function CentersResults({ localityId, specialtyId, emergency24h, query, hasFilte
   )
 }
 
-function ProfessionalsResults({ localityId, specialtyId, query, onReset }: ResultFilters) {
+function ProfessionalsResults({ localityId, specialtyId, coverageId, query, onReset }: ResultFilters) {
   const fetcher = useCallback(
-    (signal: AbortSignal) => searchProfessionals({ localityId, specialtyId }, signal),
-    [localityId, specialtyId],
+    (signal: AbortSignal) => searchProfessionals({ localityId, specialtyId, coverageId }, signal),
+    [localityId, specialtyId, coverageId],
   )
   const { state, retry } = useApiData(fetcher)
   return (
@@ -203,7 +213,7 @@ function EmptyResults({ title, onReset }: { title: string; onReset: () => void }
       </span>
       <h2 className="font-headline text-title-lg text-light-primary">{title}</h2>
       <p className="font-body text-body-md text-light-on-surface-variant">
-        Probá otra localidad o especialidad, o limpiá la búsqueda.
+        Probá otra localidad, especialidad o cobertura, o limpiá la búsqueda.
       </p>
       <button
         type="button"
