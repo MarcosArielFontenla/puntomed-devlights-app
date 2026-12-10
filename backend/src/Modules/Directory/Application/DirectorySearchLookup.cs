@@ -63,6 +63,24 @@ internal sealed class DirectorySearchLookup(DirectoryDbContext db) : IDirectoryS
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<CatalogItem>> FindActiveCoveragesAsync(
+        IReadOnlyCollection<Guid> coverageIds,
+        CancellationToken cancellationToken)
+    {
+        if (coverageIds.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = coverageIds.ToList();
+
+        return await db.Coverages.AsNoTracking()
+            .Where(c => c.IsActive && ids.Contains(c.Id))
+            .OrderBy(c => c.Name)
+            .Select(c => new CatalogItem(c.Id, c.Name))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<bool> IsCoverageActiveAsync(
         Guid coverageId,
         CancellationToken cancellationToken)

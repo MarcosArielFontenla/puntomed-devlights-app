@@ -122,17 +122,22 @@ public sealed class PublicSearchApiTests(FictionalJwtApiFactory factory) : IClas
             return p;
         }
 
-        var sofia = Add("Dra. Sofía Demo", capital, cardio, [ioscor.Id, osde.Id]);
+        var sofia = Add("Dra. Sofía Demo", capital, cardio, [ioscor.Id, osde.Id, inactiveCoverage.Id]);
         var martin = Add("Dr. Martín Ejemplo", goya, pediatrics, [ioscor.Id, pami.Id]);
         Add("Dra. Borrador", capital, cardio, [osde.Id, inactiveCoverage.Id], published: false);
         Add("Dr. Inactivo", goya, pediatrics, [pami.Id], active: false);
         await profiles.SaveChangesAsync();
 
-        async Task<Guid[]> People(string query = "") =>
-            (await client.GetFromJsonAsync<ProfessionalSearchResult[]>("/api/professionals/search" + query))!.Select(p => p.Id).ToArray();
+        async Task<ProfessionalSearchResult[]> Search(string query = "") =>
+            (await client.GetFromJsonAsync<ProfessionalSearchResult[]>("/api/professionals/search" + query))!;
 
-        // Dos profesionales con distintas coberturas se distinguen al filtrar
-        Assert.Equal(sofia.Id, Assert.Single(await People($"?coverageId={osde.Id}")));
+        async Task<Guid[]> People(string query = "") =>
+            (await Search(query)).Select(p => p.Id).ToArray();
+
+        // Dos profesionales con distintas coberturas se distinguen al filtrar y devuelven solo sus coberturas activas
+        var osdeResult = Assert.Single(await Search($"?coverageId={osde.Id}"));
+        Assert.Equal(sofia.Id, osdeResult.Id);
+        Assert.Equal(["IOSCOR", "OSDE"], osdeResult.Coverages.Select(c => c.Name).ToArray());
         Assert.Equal(martin.Id, Assert.Single(await People($"?coverageId={pami.Id}")));
         Assert.Equal([martin.Id, sofia.Id], await People($"?coverageId={ioscor.Id}"));
 
@@ -156,5 +161,33 @@ public sealed class PublicSearchApiTests(FictionalJwtApiFactory factory) : IClas
 
         // Guid mal formado responde 400 Bad Request
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/professionals/search?coverageId=not-a-guid")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Anonymous_search_returns_seeded_coverages_for_demo_professionals()
+    {
+        var directoryOptions = new DbContextOptionsBuilder<DirectoryDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        var profileOptions = new DbContextOptionsBuilder<ProfessionalsDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        await using var host = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.AddScoped(_ => new DirectoryDbContext(directoryOptions));
+            services.AddScoped(_ => new ProfessionalsDbContext(profileOptions));
+        }));
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var directoryDb = scope.ServiceProvider.GetRequiredService<DirectoryDbContext>();
+        var professionalsDb = scope.ServiceProvider.GetRequiredService<ProfessionalsDbContext>();
+
+        await new DirectoryDemoDataSeeder(directoryDb).SeedAsync();
+        await new ProfessionalsDemoDataSeeder(professionalsDb, new DirectoryService(directoryDb)).SeedAsync();
+
+        var results = await client.GetFromJsonAsync<ProfessionalSearchResult[]>("/api/professionals/search");
+
+        Assert.NotNull(results);
+        var sofia = Assert.Single(results, r => r.Name == "Dra. Sofía Demo");
+        var martin = Assert.Single(results, r => r.Name == "Dr. Martín Ejemplo");
+
+        Assert.Equal(["IOSCOR", "OSDE", "Swiss Medical"], sofia.Coverages.Select(c => c.Name).ToArray());
+        Assert.Equal(["IOSCOR", "PAMI"], martin.Coverages.Select(c => c.Name).ToArray());
     }
 }

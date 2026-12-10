@@ -18,6 +18,7 @@ const professional = {
     location: { id: 'l-1', name: 'Corrientes' },
     province: 'Corrientes',
   },
+  coverages: [{ id: 'c-1', name: 'OSDE' }],
 }
 
 it('busca profesionales enviando solo los filtros informados', async () => {

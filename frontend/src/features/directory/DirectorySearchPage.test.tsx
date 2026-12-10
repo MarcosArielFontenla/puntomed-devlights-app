@@ -24,6 +24,7 @@ const sofia = {
     location: { id: localityId, name: 'Corrientes' },
     province: 'Corrientes',
   },
+  coverages: [{ id: osdeId, name: 'OSDE' }],
 }
 
 const martin = {
@@ -39,6 +40,7 @@ const martin = {
     location: { id: localityId, name: 'Corrientes' },
     province: 'Corrientes',
   },
+  coverages: [{ id: pamiId, name: 'PAMI' }],
 }
 
 let root: Root
@@ -123,11 +125,16 @@ describe('DirectorySearchPage — filtro por cobertura', () => {
     const fetchMock = stubDirectoryFetch()
     await renderPage('/profesionales', 'professionals')
 
+    expect(container.textContent).toContain('Mostrando 2 profesionales publicados.')
     expect(container.textContent).toContain('Dra. Sofía Demo')
     expect(container.textContent).toContain('Dr. Martín Ejemplo')
 
     await selectValue('search-coverage', osdeId)
+    expect(container.textContent).toContain('Mostrando 1 profesional publicado.')
     expect(container.textContent).toContain('Dra. Sofía Demo')
+    expect(container.textContent).toContain('Coberturas:')
+    expect(container.textContent).toContain('OSDE')
+    expect(container.textContent).toContain('Particular')
     expect(container.textContent).not.toContain('Dr. Martín Ejemplo')
 
     await selectValue('search-locality', localityId)
@@ -163,5 +170,50 @@ describe('DirectorySearchPage — filtro por cobertura', () => {
 
     expect(container.querySelector('select[aria-labelledby="search-coverage"]')).toBeNull()
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/api/directory/coverages'))).toBe(false)
+  })
+
+  it('renderiza sin errores todas las combinaciones de coberturas y atención particular', async () => {
+    const baseProfile = {
+      specialty: { id: specialtyId, name: 'Cardiología' },
+      establishment: sofia.establishment,
+    }
+    const onlyCoverages = { ...baseProfile, id: 'p-1', name: 'Dr. Solo Coberturas', acceptsPrivateCare: false, coverages: [{ id: osdeId, name: 'OSDE' }] }
+    const onlyPrivateUndefined = { ...baseProfile, id: 'p-2', name: 'Dra. Solo Particular', acceptsPrivateCare: true }
+    const both = { ...baseProfile, id: 'p-3', name: 'Dra. Ambas', acceptsPrivateCare: true, coverages: [{ id: pamiId, name: 'PAMI' }] }
+    const none = { ...baseProfile, id: 'p-4', name: 'Dr. Ninguna', acceptsPrivateCare: false, coverages: [] }
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/api/directory/localities')) return Response.json([])
+        if (url.endsWith('/api/directory/specialties')) return Response.json([])
+        if (url.endsWith('/api/directory/coverages')) return Response.json([])
+        if (url.includes('/api/professionals/search')) {
+          return Response.json([onlyCoverages, onlyPrivateUndefined, both, none])
+        }
+        return new Response(null, { status: 404 })
+      }),
+    )
+
+    await renderPage('/profesionales', 'professionals')
+
+    const cards = Array.from(container.querySelectorAll('article'))
+    expect(cards).toHaveLength(4)
+
+    expect(cards[0].textContent).toContain('Coberturas:')
+    expect(cards[0].textContent).toContain('OSDE')
+    expect(cards[0].textContent).not.toContain('Particular')
+
+    expect(cards[1].textContent).toContain('Coberturas:')
+    expect(cards[1].textContent).toContain('Particular')
+
+    expect(cards[2].textContent).toContain('Coberturas:')
+    expect(cards[2].textContent).toContain('PAMI')
+    expect(cards[2].textContent).toContain('Particular')
+
+    expect(cards[3].textContent).toContain('Dr. Ninguna')
+    expect(cards[3].textContent).not.toContain('Coberturas:')
+    expect(cards[3].textContent).not.toContain('Particular')
   })
 })
