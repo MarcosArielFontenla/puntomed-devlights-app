@@ -6,11 +6,14 @@ export const EMERGENCY_DEMO_NOTICE =
 /** Insignia "Guardia 24 hs" para tarjetas y fichas.*/
 export function EmergencyBadge() {
   return (
-    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-soft-blue text-light-primary font-label text-label-md shrink-0">
-      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-        emergency
+    <span className="inline-flex flex-col items-start gap-1">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-soft-blue text-light-primary font-label text-label-md">
+        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+          emergency
+        </span>
+        Guardia 24 hs
       </span>
-      Guardia 24 hs
+      <span className="font-body text-body-sm text-light-on-surface-variant">declarada · dato de demo</span>
     </span>
   )
 }

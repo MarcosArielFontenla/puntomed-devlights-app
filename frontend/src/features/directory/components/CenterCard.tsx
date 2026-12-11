@@ -47,7 +47,7 @@ export function CenterCard({ center }: { center: Establishment }) {
           </p>
         </div>
 
-        <footer className="pt-gutter-md border-t border-light-surface-container flex items-center justify-between gap-gutter-sm">
+        <footer className="pt-gutter-md border-t border-light-surface-container flex flex-wrap items-center justify-between gap-gutter-sm">
           {center.hasEmergency24h && <EmergencyBadge />}
           <Link
             to={`/centros/${center.id}`}

@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DirectorySearchPage } from './pages/DirectorySearchPage'
+import type { Establishment } from './types'
 
 const localityId = '11111111-1111-1111-1111-111111111111'
 const specialtyId = '22222222-2222-2222-2222-222222222222'
@@ -43,6 +44,18 @@ const martin = {
   coverages: [{ id: pamiId, name: 'PAMI' }],
 }
 
+const santaLucia: Establishment = {
+  id: 'e-1',
+  name: 'Clínica Demo Santa Lucía',
+  address: 'Av. Demo 1234',
+  localityId,
+  localityName: 'Corrientes',
+  province: 'Corrientes',
+  phone: '+54 379 000-0001',
+  email: null,
+  hasEmergency24h: true,
+}
+
 let root: Root
 let container: HTMLDivElement
 
@@ -59,7 +72,7 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-function stubDirectoryFetch() {
+function stubDirectoryFetch(centers: Establishment[] = []) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input)
     if (url.endsWith('/api/directory/localities')) {
@@ -76,7 +89,8 @@ function stubDirectoryFetch() {
       ])
     }
     if (url.includes('/api/directory/establishments/search')) {
-      return Response.json([])
+      const emergency = new URL(url, 'http://localhost').searchParams.get('emergency24h') === 'true'
+      return Response.json(emergency ? centers.filter((center) => center.hasEmergency24h) : centers)
     }
     if (url.includes('/api/professionals/search')) {
       const parsed = new URL(url, 'http://localhost')
@@ -119,6 +133,28 @@ async function selectValue(labelId: string, value: string) {
     await new Promise((resolve) => setTimeout(resolve, 0))
   })
 }
+
+describe('DirectorySearchPage — guardia declarada', () => {
+  it.each(['/centros', '/centros?guardia=1'])('muestra el aviso cuando hay centros con guardia en %s', async (url) => {
+    stubDirectoryFetch([santaLucia])
+    await renderPage(url, 'centers')
+
+    const notice = container.querySelector('[role="note"]')
+    expect(notice).not.toBeNull()
+    expect(notice?.textContent).toContain('la declara cada establecimiento y es ficticia')
+    expect(notice?.textContent).toContain('La disponibilidad de atención puede variar.')
+    expect(container.querySelector('article footer')?.textContent).toContain('declarada · dato de demo')
+  })
+
+  it('omite el aviso cuando la búsqueda oculta todos los centros con guardia', async () => {
+    const costanera = { ...santaLucia, id: 'e-2', name: 'Centro Médico Demo Costanera', hasEmergency24h: false }
+    stubDirectoryFetch([santaLucia, costanera])
+    await renderPage('/centros?q=Costanera', 'centers')
+
+    expect(container.querySelector('article')?.textContent).toContain(costanera.name)
+    expect(container.querySelector('[role="note"]')).toBeNull()
+  })
+})
 
 describe('DirectorySearchPage — filtro por cobertura', () => {
   it('distingue profesionales al filtrar por cobertura, combina filtros, muestra estado vacío y recupera resultados al limpiar', async () => {

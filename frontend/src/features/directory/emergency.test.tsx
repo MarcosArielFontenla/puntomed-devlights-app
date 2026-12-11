@@ -26,10 +26,10 @@ const renderCard = (c: Establishment) =>
     </MemoryRouter>,
   )
 
-it('la tarjeta muestra el badge de guardia solo si el centro la declara y sin el texto secundario de demo', () => {
+it('la tarjeta identifica la guardia como declarada y ficticia solo si el centro la declara', () => {
   const html = renderCard(center)
   expect(html).toContain('Guardia 24 hs')
-  expect(html).not.toContain('declarada · dato de demo')
+  expect(html).toContain('declarada · dato de demo')
 
   expect(renderCard({ ...center, hasEmergency24h: false })).not.toContain('Guardia 24 hs')
 })
