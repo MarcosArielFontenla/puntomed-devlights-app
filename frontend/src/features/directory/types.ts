@@ -21,4 +21,6 @@ export interface Establishment {
   email: string | null
   /** Guardia de 24 hs DECLARADA por el centro. */
   hasEmergency24h: boolean
+  latitude?: number | null
+  longitude?: number | null
 }

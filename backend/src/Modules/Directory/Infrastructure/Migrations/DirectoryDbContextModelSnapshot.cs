@@ -18,7 +18,7 @@ namespace PuntoMed.Modules.Directory.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("directory")
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -66,8 +66,14 @@ namespace PuntoMed.Modules.Directory.Infrastructure.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision");
+
                     b.Property<Guid>("LocalityId")
                         .HasColumnType("uuid");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -86,7 +92,10 @@ namespace PuntoMed.Modules.Directory.Infrastructure.Migrations
                     b.HasIndex("Name", "LocalityId")
                         .IsUnique();
 
-                    b.ToTable("establishments", "directory");
+                    b.ToTable("establishments", "directory", t =>
+                        {
+                            t.HasCheckConstraint("CK_establishments_coordinates", "(\"Latitude\" IS NULL AND \"Longitude\" IS NULL) OR (\"Latitude\" IS NOT NULL AND \"Longitude\" IS NOT NULL AND \"Latitude\" BETWEEN -90 AND 90 AND \"Longitude\" BETWEEN -180 AND 180)");
+                        });
                 });
 
             modelBuilder.Entity("PuntoMed.Modules.Directory.Domain.Locality", b =>

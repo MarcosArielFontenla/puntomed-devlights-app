@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { AsyncContent } from '../../../components/AsyncContent'
 import { ImageWithFallback } from '../../../components/ImageWithFallback'
@@ -6,6 +6,7 @@ import { useApiData } from '../../../lib/useApiData'
 import { usePageTitle } from '../../../lib/usePageTitle'
 import { getCoverages, getLocalities, getSpecialties, searchEstablishments } from '../api'
 import { CenterCard } from '../components/CenterCard'
+import { CenterMapPanel } from '../components/CenterMapPanel'
 import { EmergencyNotice } from '../components/EmergencyDeclaration'
 import { SearchFiltersForm } from '../components/SearchFiltersForm'
 import { filterCenters } from '../presentation'
@@ -24,6 +25,7 @@ export function DirectorySearchPage({ kind }: { kind: 'centers' | 'professionals
   usePageTitle(title)
 
   const { filters, updateFilter, resetFilters } = useSearchFilters()
+  const [mapOpen, setMapOpen] = useState(false)
   const { search } = useLocation() // para conservar los filtros al pasar a la búsqueda de profesionales
 
   const localities = useApiData(getLocalities)
@@ -106,6 +108,8 @@ export function DirectorySearchPage({ kind }: { kind: 'centers' | 'professionals
               query={filters.query}
               hasFilters={hasFilters}
               onReset={resetFilters}
+              mapOpen={mapOpen}
+              onToggleMap={() => setMapOpen(open => !open)}
             />
           )
         }}
@@ -122,10 +126,14 @@ interface ResultFilters {
   query: string
   hasFilters: boolean
   onReset: () => void
+  mapOpen: boolean
+  onToggleMap: () => void
 }
 
 /** Consulta la API con localidad + especialidad y muestra resultados. */
-function CentersResults({ localityId, specialtyId, emergency24h, query, hasFilters, onReset }: ResultFilters) {
+function CentersResults({
+  localityId, specialtyId, emergency24h, query, hasFilters, onReset, mapOpen, onToggleMap,
+}: ResultFilters) {
   // useCallback mantiene estable el fetcher mientras no cambien los filtros (lo exige useApiData)
   const fetcher = useCallback(
     (signal: AbortSignal) => searchEstablishments({ localityId, specialtyId, emergency24h }, signal),
@@ -164,6 +172,7 @@ function CentersResults({ localityId, specialtyId, emergency24h, query, hasFilte
                 <EmergencyNotice />
               </div>
             )}
+            <CenterMapPanel centers={visible} open={mapOpen} onToggle={onToggleMap} />
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
               {visible.map((center) => (
                 <CenterCard key={center.id} center={center} />

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { filterCenters, normalizeText, specialtyIcon } from './presentation'
+import { filterCenters, getCenterMarkers, normalizeText, specialtyIcon } from './presentation'
 import type { Establishment } from './types'
 
 const corrientesId = '143fe823-9832-42a2-9b25-6f10ee6449fa'
@@ -50,6 +50,17 @@ it('filtra por localidad', () => {
 
 it('combina nombre y localidad', () => {
   expect(filterCenters(centers, 'litoral', corrientesId)).toHaveLength(0)
+})
+
+it('cada marcador conserva su centro y descarta coordenadas incompletas o inválidas', () => {
+  const mapped = { ...centers[0], latitude: -27.4708, longitude: -58.8335 }
+  expect(getCenterMarkers([
+    mapped,
+    centers[1],
+    { ...centers[1], latitude: -29.14, longitude: null },
+    { ...centers[1], latitude: 91, longitude: -59.26 },
+    { ...centers[1], latitude: -29.14, longitude: Number.NaN },
+  ])).toEqual([{ center: mapped, position: [-27.4708, -58.8335] }])
 })
 
 it('usa un ícono genérico para una especialidad desconocida', () => {

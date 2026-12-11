@@ -57,6 +57,35 @@ public class DirectoryTests
         Assert.False(string.IsNullOrWhiteSpace(dto.Address));
         Assert.Equal("Corrientes", dto.LocalityName);
         Assert.False(string.IsNullOrWhiteSpace(dto.Phone));
+        Assert.Equal(-27.4708, dto.Latitude);
+        Assert.Equal(-58.8335, dto.Longitude);
+    }
+
+    [Fact]
+    public async Task Centros_sin_coordenadas_siguen_en_el_catalogo_y_una_nueva_direccion_limpia_la_ubicacion()
+    {
+        await using var db = CreateDb();
+        await new DirectoryDemoDataSeeder(db).SeedAsync();
+        var directory = new DirectoryService(db);
+        var admin = new AdminDirectoryService(db);
+        var centers = await directory.GetEstablishmentsAsync();
+        var plaza = Assert.Single(centers, c => c.Name == "Consultorios Demo Plaza");
+        Assert.Null(plaza.Latitude);
+        Assert.Null(plaza.Longitude);
+
+        var santaLucia = Assert.Single(centers, c => c.Name == "Clínica Demo Santa Lucía");
+        var input = new EstablishmentInput(santaLucia.Name, santaLucia.Address, santaLucia.Phone, santaLucia.Email,
+            santaLucia.LocalityId, false);
+        Assert.Equal(CatalogWriteStatus.Saved, (await admin.SaveEstablishmentAsync(santaLucia.Id, input, default)).Status);
+        Assert.Equal(santaLucia.Latitude, (await directory.GetEstablishmentAsync(santaLucia.Id))!.Latitude);
+
+        var moved = input with { Address = "Otra dirección ficticia" };
+        Assert.Equal(CatalogWriteStatus.Saved, (await admin.SaveEstablishmentAsync(santaLucia.Id, moved, default)).Status);
+        var updated = await directory.GetEstablishmentAsync(santaLucia.Id);
+        Assert.NotNull(updated);
+        Assert.Equal(moved.Address, updated.Address);
+        Assert.Null(updated.Latitude);
+        Assert.Null(updated.Longitude);
     }
 
     [Fact]
