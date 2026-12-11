@@ -72,3 +72,45 @@ it('descarta una respuesta de totales con formato inesperado', async () => {
   await renderPage(routed([[]], [{ confirmed: -1, cancelled: 'x' }]))
   expect(container.textContent).toContain('No pudimos cargar los totales.')
 })
+
+it.each([
+  ['Marcar como atendido', 'Completed', 'Atendido'],
+  ['Marcar como ausente', 'NoShow', 'Ausente'],
+])('guarda la asistencia, recarga la agenda y vuelve a consultar los totales con %s', async (action, status, label) => {
+  const ended = { id: 'pasado', startsAtUtc: '2020-07-10T14:00:00Z', status: 'Confirmed',
+    patientName: 'Paciente Demo', canRecordAttendance: true }
+  const future = { ...ended, id: 'futuro', startsAtUtc: '2090-07-10T14:00:00Z', canRecordAttendance: false }
+  const cancelled = { ...ended, id: 'cancelado', status: 'Cancelled', canRecordAttendance: false }
+  let saved = false
+  const fetch = vi.fn(async (path: string, init?: RequestInit) => {
+    if (init?.method === 'PATCH') {
+      saved = true
+      return new Response(null, { status: 204 })
+    }
+    if (path.includes('/totals?')) return Response.json({ confirmed: saved ? 1 : 2, cancelled: 1 })
+    return Response.json([saved ? { ...ended, status, canRecordAttendance: false } : ended, future, cancelled])
+  })
+  await renderPage(fetch)
+  const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('li button'))
+  expect(buttons.map(b => b.textContent)).toEqual(['Marcar como atendido', 'Marcar como ausente'])
+  await act(async () => buttons.find(b => b.textContent === action)!.click())
+
+  expect(fetch).toHaveBeenCalledWith('/api/appointments/me/agenda/pasado/attendance', {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }),
+  })
+  expect(container.textContent).toContain(`Paciente Demo · ${label}`)
+  expect(container.textContent).toContain('Confirmados: 1')
+  expect(container.querySelector('li button')).toBeNull()
+})
+
+it('si la API rechaza un cambio pendiente, deja el estado del turno visible', async () => {
+  const agenda = routed([[{ id: 'pasado', startsAtUtc: '2020-07-10T14:00:00Z', status: 'Confirmed',
+    patientName: 'Paciente Demo', canRecordAttendance: true }]], [{ confirmed: 1, cancelled: 0 }])
+  await renderPage((path, init) => init?.method === 'PATCH'
+    ? Promise.resolve(new Response(null, { status: 409 })) : agenda(path))
+  await act(async () => container.querySelector<HTMLButtonElement>('li button')!.click())
+
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain('Actualizá la agenda')
+  expect(container.textContent).toContain('Paciente Demo · Confirmado')
+  expect(container.querySelector<HTMLButtonElement>('li button')?.disabled).toBe(false)
+})

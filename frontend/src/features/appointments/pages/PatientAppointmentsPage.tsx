@@ -3,8 +3,9 @@ import { Link } from 'react-router'
 import { useSession } from '../../identity/SessionContext'
 import type { AuthSession } from '../../identity/session'
 import { scheduleZone } from '../../scheduling/schedule'
+import { appointmentStatusLabel, type AppointmentStatus } from '../status'
 
-type Appointment = { id: string; startsAtUtc: string; status: 'Confirmed' | 'Cancelled'; professionalName: string | null }
+type Appointment = { id: string; startsAtUtc: string; status: AppointmentStatus; professionalName: string | null }
 const date = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long', timeStyle: 'short', hourCycle: 'h23', timeZone: scheduleZone })
 const button = 'rounded border border-light-outline-variant px-4 py-2 text-light-primary hover:bg-soft-blue'
 
@@ -72,7 +73,7 @@ function PatientList({ session }: { session: AuthSession }) {
       : <ul className="space-y-3">{rows.map(row => <li key={row.id} className="rounded-lg border border-light-outline-variant p-4">
         <h2 className="font-semibold">{row.professionalName ?? 'Profesional'}</h2>
         <time dateTime={row.startsAtUtc}>{date.format(new Date(row.startsAtUtc))}</time>
-        <p>{row.status === 'Cancelled' ? 'Cancelado' : 'Confirmado'}</p>
+        <p>{appointmentStatusLabel[row.status]}</p>
         {row.status === 'Confirmed' && Date.parse(row.startsAtUtc) > Date.now() &&
           (selected === row.id ? <div className="mt-2 space-x-2">
             <p>¿Querés cancelar este turno y liberar el horario?</p>

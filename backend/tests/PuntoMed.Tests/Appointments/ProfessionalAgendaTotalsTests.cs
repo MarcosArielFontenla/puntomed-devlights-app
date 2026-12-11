@@ -33,7 +33,7 @@ public sealed class ProfessionalAgendaTotalsTests
             Entry(Mine, Midnight.AddHours(5), AppointmentStatus.Confirmed),
             Entry(Mine, Midnight.AddHours(9), AppointmentStatus.Cancelled));
         await db.SaveChangesAsync();
-        var agenda = new ProfessionalAgenda(db);
+        var agenda = new ProfessionalAgenda(db, TimeProvider.System);
 
         var totals = await agenda.TotalsForDayAsync(Mine, Day, default);
         var list = await agenda.ForDayAsync(Mine, Day, default);
@@ -51,7 +51,7 @@ public sealed class ProfessionalAgendaTotalsTests
         db.Add(Entry(Mine, Midnight.AddDays(3), AppointmentStatus.Confirmed)); // otro día
         await db.SaveChangesAsync();
 
-        Assert.Equal(new AgendaTotals(0, 0), await new ProfessionalAgenda(db).TotalsForDayAsync(Mine, Day, default));
+        Assert.Equal(new AgendaTotals(0, 0), await new ProfessionalAgenda(db, TimeProvider.System).TotalsForDayAsync(Mine, Day, default));
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class ProfessionalAgendaTotalsTests
             Entry(Mine, Midnight.AddHours(24), AppointmentStatus.Cancelled));           // 00:00 ART del día siguiente: no
         await db.SaveChangesAsync();
 
-        Assert.Equal(new AgendaTotals(1, 1), await new ProfessionalAgenda(db).TotalsForDayAsync(Mine, Day, default));
+        Assert.Equal(new AgendaTotals(1, 1), await new ProfessionalAgenda(db, TimeProvider.System).TotalsForDayAsync(Mine, Day, default));
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class ProfessionalAgendaTotalsTests
             Entry(Other, Midnight.AddHours(1), AppointmentStatus.Confirmed),
             Entry(Other, Midnight.AddHours(2), AppointmentStatus.Cancelled));
         await db.SaveChangesAsync();
-        var agenda = new ProfessionalAgenda(db);
+        var agenda = new ProfessionalAgenda(db, TimeProvider.System);
 
         Assert.Equal(new AgendaTotals(1, 0), await agenda.TotalsForDayAsync(Mine, Day, default));
         Assert.Equal(new AgendaTotals(2, 1), await agenda.TotalsForDayAsync(Other, Day, default));
@@ -92,7 +92,7 @@ public sealed class ProfessionalAgendaTotalsTests
         var entry = Entry(Mine, Midnight, AppointmentStatus.Confirmed);
         db.Add(entry);
         await db.SaveChangesAsync();
-        var agenda = new ProfessionalAgenda(db);
+        var agenda = new ProfessionalAgenda(db, TimeProvider.System);
         Assert.Equal(new AgendaTotals(1, 0), await agenda.TotalsForDayAsync(Mine, Day, default));
 
         // El proveedor InMemory no soporta ExecuteUpdate: se cambia el estado con el change tracker
