@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useSession } from '../../identity/SessionContext'
 import type { AuthSession } from '../../identity/session'
 import { scheduleZone } from '../../scheduling/schedule'
+import { AgendaTotals } from '../components/AgendaTotals'
 
 type Entry = { id: string; startsAtUtc: string; status: 'Confirmed' | 'Cancelled'; patientName: string | null }
 const dayFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: scheduleZone, year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -22,6 +23,8 @@ export function ProfessionalAgendaPage() {
           </label>
           <button className="rounded border border-light-outline-variant px-4 py-2 text-light-primary hover:bg-soft-blue"
             onClick={() => setVersion(v => v + 1)}>Actualizar</button>
+          {/* Totales de la agenda propia del día elegido, junto al selector de fecha */}
+          {day && <AgendaTotals key={[user.userId, day, version].join('/')} session={session} day={day} />}
         </div>
         {day ? <AgendaDay key={[user.userId, day, version].join('/')} session={session} day={day} /> : <p>Elegí una fecha.</p>}
       </>}
