@@ -3,7 +3,7 @@
 
 **Documento de visión y alcance del MVP | Bootcamp Full Stack React + .NET**
 
-Versión 2 — 29 de noviembre de 2026 · Nombre provisional
+Versión 3 — 11 de diciembre de 2026 · Cierre de funcionalidades del MVP
 
 | Hito | Fecha |
 |---|---|
@@ -46,14 +46,15 @@ Es un **MVP académico**, no un servicio médico operativo. Usaremos datos ficti
 | Consultar sus propios turnos | — | Sí | — | — |
 | Editar perfil profesional propio | — | — | Sí | — |
 | Configurar disponibilidad propia | — | — | Sí | — |
-| Consultar agenda propia | — | — | Sí | — |
+| Consultar agenda y totales propios | — | — | Sí | — |
+| Marcar turnos propios finalizados como Atendido o Ausente | — | — | Sí | — |
 | Administrar catálogos y publicación de perfiles | — | — | — | Sí |
 
 El visitante es una sesión no autenticada, no un cuarto rol. Las cuentas de profesionales y administración se provisionan mediante un proceso controlado por el administrador o datos iniciales demo; el registro público crea únicamente pacientes. No habrá un rol de administrador por establecimiento en esta entrega. Los profesionales actualizan su información, pero los establecimientos se gestionan de forma centralizada.
 
 ## 3. Alcance priorizado
 
-P0 es obligatorio para la demo; P1 se aborda únicamente si P0 está integrado y estable; P2 queda como posible ampliación. El diseño visual se acordará en equipo.
+P0 y P1 están integrados en el MVP de Demo. P2 queda como posible ampliación después de la entrega.
 
 | Prioridad | Funcionalidades |
 |---|---|
@@ -63,7 +64,7 @@ P0 es obligatorio para la demo; P1 se aborda únicamente si P0 está integrado y
 | P0 — Turnos | Consulta de horarios disponibles, reserva confirmada, mis turnos, cancelación y liberación de horario. |
 | P0 — Administración | Gestión mínima de especialidades, localidades, establecimientos, coberturas y publicación de profesionales. Los catálogos de referencia pueden partir de datos precargados. |
 | P1 — Descubrimiento | Filtro por cobertura, mapa con establecimientos y filtro de guardia declarada. |
-| P1 — Gestión | Indicadores básicos y estados Atendido/Ausente. |
+| P1 — Gestión | Totales diarios de turnos confirmados y cancelados en la agenda, y registro de los estados Atendido y Ausente. |
 | P2 — Mejoras | Geolocalización, búsqueda por distancia, SignalR, excepciones de horarios, recordatorios por email y administración autónoma de establecimientos. |
 
 ### Simplificaciones del MVP
@@ -86,17 +87,17 @@ Historias clínicas, diagnósticos, recetas, facturación, seguros integrados, p
 
 ### A. Encontrar un profesional
 
-El visitante entra en la página pública, selecciona una especialidad y localidad y ve los profesionales publicados que coinciden. Cada resultado muestra el nombre, especialidad, establecimiento, dirección, información de contacto, coberturas declaradas y si ofrece atención particular. Puede abrir el perfil y consultar horarios disponibles. Si hay tiempo, puede filtrar por cobertura y ver un mapa de establecimientos.
+El visitante puede combinar especialidad, localidad y cobertura en **Profesionales**. Puede abrir una ficha publicada para ver el lugar de atención, los datos de contacto, las coberturas declaradas, la atención particular y los horarios libres. En **Centros médicos** puede filtrar por guardia 24 hs declarada y abrir el mapa de los resultados que tengan coordenadas ficticias.
 
-Ejemplo de demostración (ficticio): buscar Clínica Médica en Corrientes Capital, consultar la Dra. de prueba A y ver dónde atiende. No consultar ni publicar información real de médicos.
+En la Demo, buscá Cardiología en Corrientes y abrí la ficha de **Dra. Sofía Demo** para ver dónde atiende.
 
 ### B. Reservar una consulta
 
-El paciente inicia sesión o se registra, elige un profesional y un horario futuro, confirma y ve el turno en su cuenta. La API verifica nuevamente la disponibilidad y registra la reserva. Puede cancelar un turno propio futuro, liberando el horario.
+El paciente puede elegir un profesional y un horario futuro antes de iniciar sesión o registrarse. Al volver, se conserva la selección y se informa si el horario dejó de estar disponible. La API verifica el horario al confirmar y guarda la reserva. El paciente ve el resultado en **Mis turnos** y puede cancelar una reserva propia futura, liberando el horario para una nueva reserva.
 
 ### C. Gestionar el perfil y agenda
 
-El profesional inicia sesión, selecciona especialidad y establecimiento dentro del catálogo permitido, indica coberturas y atención particular, y configura sus días y horarios de atención. Su agenda muestra las reservas propias. Los datos públicos no incluyen información privada del paciente.
+El profesional inicia sesión, selecciona especialidad y establecimiento dentro del catálogo permitido, indica coberturas y atención particular, y configura sus días y horarios de atención. Su agenda muestra las reservas propias y los totales de confirmados y cancelados para el día seleccionado. Puede marcar como **Atendido** o **Ausente** un turno confirmado que ya terminó. El cambio se guarda en la agenda y se muestra al paciente en **Mis turnos**. Los datos públicos no incluyen información privada del paciente.
 
 ### D. Administrar la plataforma
 
@@ -111,6 +112,9 @@ flowchart TD
     E --> F["Mis turnos"]
     E --> G["Agenda del profesional"]
     F --> H["Cancelar turno futuro"]
+    H --> I["Horario disponible para una nueva reserva"]
+    G --> J["Marcar un turno finalizado como Atendido o Ausente"]
+    J --> F
 ```
 
 ### Guardia (P1)
@@ -121,18 +125,20 @@ Algunos establecimientos ficticios pueden declarar que cuentan con guardia 24 ho
 
 | Regla | Resultado que debe demostrarse |
 |---|---|
-| Directorio público | Una búsqueda devuelve solo perfiles activos/publicados que coinciden con especialidad y localidad; si no hay resultados, aparece un estado vacío. |
-| Información de cobertura | Los perfiles muestran cobertura aceptada y/o particular; no se deduce el estado de afiliación. |
+| Directorio público | La búsqueda devuelve perfiles activos y publicados que coinciden con los filtros. Si no hay resultados, aparece un estado vacío. |
+| Información de cobertura | Se puede filtrar por cobertura. Los perfiles muestran lo que el profesional declaró aceptar, incluida la atención particular cuando corresponda. |
+| Mapa y guardia declarada | El mapa muestra marcadores de centros con coordenadas. Los centros con y sin coordenadas siguen en el listado según los filtros. El aviso identifica los datos de guardia como ficticios. |
 | Disponibilidad | Los horarios libres se calculan dentro del horario configurado; no se presentan horarios pasados u ocupados. |
-| Reserva | El backend vuelve a verificar disponibilidad; si dos solicitudes compiten por el mismo slot, solo una puede confirmarse. |
-| Cancelación | El paciente puede cancelar exclusivamente su turno futuro; el horario vuelve a quedar disponible. |
+| Reserva | El backend vuelve a verificar la disponibilidad. Si dos solicitudes compiten por el mismo horario, solo una puede confirmarse. |
+| Cancelación | El paciente puede cancelar exclusivamente su turno propio, futuro y confirmado. El horario queda disponible para otra reserva. |
+| Registro de asistencia | El profesional registra una sola decisión de asistencia sobre un turno propio, confirmado y finalizado. El estado se conserva y el paciente lo ve en **Mis turnos**. |
 | Autorización | Un paciente no puede editar perfiles ajenos ni catálogos; un profesional no puede ver agendas ajenas ni modificar horarios de otro. |
 | Publicación | Un profesional o establecimiento inactivo no permite nuevas reservas. No se eliminan reservas existentes silenciosamente. |
 | Datos de prueba | Los flujos se demuestran con datos ficticios, sin credenciales versionadas ni información clínica. |
 
-Se validará el comportamiento desde el frontend y en la API. Los errores deben ser comprensibles y no exponer detalles internos. La prevención de reservas simultáneas debe estar respaldada por la persistencia (restricción o estrategia transaccional); no alcanza con ocultar horarios en React.
+El recorrido se verifica desde el frontend y la API. La prueba de concurrencia usa PostgreSQL real y comprueba que, ante dos solicitudes simultáneas, quede una sola reserva confirmada.
 
-Estados del turno: Confirmado y Cancelado (P0), Atendido y Ausente (P1). No se reabre un turno cancelado. El estado de atención, si se implementa, es administrativo.
+Una reserva nace como **Confirmado**. Puede pasar a **Cancelado** antes de comenzar o a **Atendido** o **Ausente** una vez finalizada. Son estados administrativos del turno. Si un horario se reserva después de una cancelación, se crea otro turno.
 
 ## 6. Arquitectura y stack
 
@@ -144,7 +150,7 @@ Estados del turno: Confirmado y Cancelado (P0), Atendido y Ausente (P1). No se r
 | Directory | Especialidades, localidades, coberturas, establecimientos y búsqueda de establecimientos. |
 | Professionals | Perfiles profesionales, búsqueda de profesionales, relación con especialidad/establecimiento y coberturas. |
 | Scheduling | Horarios de atención y disponibilidad. |
-| Appointments | Reservas, cancelaciones y agenda. |
+| Appointments | Reservas, cancelaciones, agenda, totales diarios y registro de asistencia. |
 
 ```mermaid
 flowchart TD
@@ -165,15 +171,16 @@ flowchart TD
 |---|---|
 | React + Vite + TypeScript | Frontend |
 | Tailwind CSS + React Router | Estilos y navegación |
-| ASP.NET Core Web API (.NET 10 previsto) | Backend |
+| Leaflet + OpenStreetMap | Mapa público de establecimientos |
+| ASP.NET Core Web API (.NET 10) | Backend |
 | EF Core + Npgsql | Persistencia PostgreSQL |
-| PostgreSQL | Docker para desarrollo. Servicio privado en Render para Demo. |
-| ASP.NET Core Identity + JWT | Autenticación prevista |
+| PostgreSQL | Docker para desarrollo y Render Postgres en la red privada de Demo. |
+| ASP.NET Core Identity + JWT | Autenticación y roles |
 | xUnit + Vitest | Pruebas |
 | GitHub Issues, Projects, Actions | Gestión y CI |
 | Render | Frontend, API y PostgreSQL en el mismo entorno Demo. |
 
-No usaremos CQRS, MediatR, microservicios, repositorios genéricos ni un Harness complejo. El TL explicará la arquitectura inicial.
+Los controllers manejan HTTP y delegan en los servicios de aplicación de cada módulo.
 
 ### Modelo conceptual inicial (referencia para el backlog)
 
@@ -190,7 +197,7 @@ No usaremos CQRS, MediatR, microservicios, repositorios genéricos ni un Harness
 | scheduling | WorkingSchedule | Id, ProfessionalId, día de semana, desde/hasta |
 | appointments | Appointment | Id, PatientId, ProfessionalId, StartsAt, EndsAt, Status, CreatedAt |
 
-Cada módulo tendrá su propio DbContext, schema y migraciones cuando sus funcionalidades se implementen. Las relaciones entre módulos son por IDs escalares y servicios/DTOs explícitos. Professionals puede consultar contratos de Directory; Directory no depende de Professionals. Scheduling y Appointments coordinan la disponibilidad y reservas sin acceder a contextos ajenos ni crear referencias circulares. El TL definirá los contratos al redactar los issues. Guardar fechas de reserva en UTC y presentar horario argentino.
+Cada módulo tiene su propio DbContext, schema e historial de migraciones. Las relaciones entre módulos usan IDs escalares y contratos públicos. Professionals consulta Directory mediante esos contratos. Scheduling y Appointments coordinan disponibilidad y reservas mediante sus interfaces públicas. Appointments serializa la confirmación por profesional con un bloqueo transaccional de PostgreSQL. Las fechas se guardan en UTC y se muestran en hora argentina.
 
 ## 7. Organización del equipo
 
@@ -209,9 +216,9 @@ Todas las asignaciones funcionales son Full Stack. Cada persona desarrolla una f
 
 1. Marcos publica una Foundation compilable y prepara el GitHub Project.
 2. Cada issue tiene objetivo, historia de usuario, alcance y exclusiones, criterios verificables, dependencias, subtareas frontend/backend y pruebas.
-3. El TL asigna los issues; cada integrante actualiza la rama principal y crea una feature branch por issue, por ejemplo feat/12-valentina-login.
+3. Cada integrante actualiza `master` y crea una rama por issue con el prefijo que corresponda, como `feat/12-valentina-login`, `fix/…` o `chore/…`.
 4. Implementar la funcionalidad, ejecutar build/lint/tests y probar el flujo completo.
-5. Abrir Pull Request vinculado con Closes #N, aportar evidencia de pruebas, atender los comentarios de Code Review.
+5. Abrir un Pull Request, aportar evidencia de pruebas y atender los comentarios de revisión. Usar `Closes #N` cuando el PR completa el issue.
 6. Hacer merge con aprobación y CI correcto; actualizar el Project.
 
 El README explica cómo levantar el proyecto y AGENTS.md contiene convenciones para asistentes de código. Codex u otro asistente puede ayudar, pero el implementador debe comprender el resultado y los reviewers deben verificarlo. Los templates no sustituyen los criterios de aceptación del issue.
@@ -236,20 +243,19 @@ Feature freeze: 11 de diciembre. Después solo correcciones y estabilización. S
 ## 9. Qué mostraremos en la presentación
 
 1. La problemática de encontrar atención y la propuesta de valor.
-2. Búsqueda por especialidad y localidad y consulta de un perfil.
-3. Registro/login del paciente, selección de un horario y reserva.
-4. Agenda del profesional mostrando el turno y cancelación reflejada en disponibilidad.
-5. Un ejemplo de administración de catálogos o publicación.
-6. Si están terminados: cobertura como filtro, mapa o guardia informativa.
+2. Búsqueda por especialidad, localidad y cobertura, y consulta de un perfil.
+3. Selección de un horario, inicio de sesión o registro del paciente y confirmación de la reserva.
+4. La reserva en la agenda del profesional, la cancelación por el paciente y una nueva reserva del mismo horario.
+5. Registro de Atendido y Ausente en la agenda, y consulta de esos estados en **Mis turnos**.
+6. Un ejemplo de administración de catálogos o publicación, y consulta pública del mapa y la guardia declarada.
 7. Arquitectura Modular Monolith, separación de módulos y evidencia del trabajo en GitHub.
 
 **Criterio de éxito:** demostrar un flujo completo y coherente, desde encontrar un profesional hasta reservar y gestionar una consulta, con permisos correctos, datos ficticios y una experiencia clara. No se necesita un sistema listo para comercializarse.
 
-## 10. Documentación complementaria y próximos pasos
+## 10. Documentación complementaria y seguimiento
 
-- README.md: instalación local, stack, estructura, reglas de contribución y despliegue.
-- PUNTOMED_SCAFFOLD.md: instrucciones de Foundation para Codex, responsabilidad del TL.
-- GitHub Issues: fuente de verdad de los requisitos de cada tarea una vez definidos y asignados.
-- AGENTS.md y templates: convenciones de implementación y revisión (se generarán con Foundation).
-
-Nombre definitivo, diseño visual, backlog final y asignación de issues quedan pendientes; este documento sirve de referencia común para esas decisiones. La prioridad es que todos podamos participar, aprender y llegar con un MVP estable a la entrega.
+- Instalación local, estructura y recorrido de prueba. [README](README.md)
+- Operación, migraciones y verificación de la Demo. [Guía de Render](docs/DEPLOY_RENDER.md)
+- Decisiones e instrucciones iniciales de Foundation. [Scaffold](PUNTOMED_SCAFFOLD.md)
+- Convenciones de implementación y revisión. [AGENTS.md](AGENTS.md) · [Template de PR](.github/pull_request_template.md)
+- Requisitos y estado de cada tarea. [GitHub Issues](https://github.com/MarcosArielFontenla/puntomed-devlights-app/issues) · [Estabilización y entrega](https://github.com/MarcosArielFontenla/puntomed-devlights-app/issues/21)
