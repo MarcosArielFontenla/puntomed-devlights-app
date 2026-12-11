@@ -25,5 +25,8 @@ public class Establishment : IAdminCatalogEntry
     /// </summary>
     public bool HasEmergency24h { get; set; }
 
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+
     public bool IsActive { get; set; } = true;
 }

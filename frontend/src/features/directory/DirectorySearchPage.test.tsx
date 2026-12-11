@@ -156,6 +156,16 @@ describe('DirectorySearchPage — guardia declarada', () => {
   })
 })
 
+it('mantiene las fichas accesibles cuando la búsqueda solo devuelve centros sin coordenadas', async () => {
+  const santaLuciaOnMap = { ...santaLucia, latitude: -27.4708, longitude: -58.8335 }
+  const plaza = { ...santaLucia, id: 'e-2', name: 'Consultorios Demo Plaza', hasEmergency24h: false }
+  stubDirectoryFetch([santaLuciaOnMap, plaza])
+  await renderPage('/centros?q=Plaza', 'centers')
+
+  expect(container.querySelector('[aria-label="Mapa de establecimientos"]')).toBeNull()
+  expect(container.querySelector('article a')?.getAttribute('href')).toBe('/centros/e-2')
+})
+
 describe('DirectorySearchPage — filtro por cobertura', () => {
   it('distingue profesionales al filtrar por cobertura, combina filtros, muestra estado vacío y recupera resultados al limpiar', async () => {
     const fetchMock = stubDirectoryFetch()

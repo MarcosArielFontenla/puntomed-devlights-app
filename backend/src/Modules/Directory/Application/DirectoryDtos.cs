@@ -20,5 +20,7 @@ public sealed record EstablishmentDto(
     string Phone,
     string? Email,
     // Guardia de 24 hs DECLARADA por el establecimiento
-    bool HasEmergency24h = false
+    bool HasEmergency24h = false,
+    double? Latitude = null,
+    double? Longitude = null
 );

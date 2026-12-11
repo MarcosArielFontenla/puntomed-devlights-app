@@ -31,6 +31,21 @@ export function formatLocation(center: Pick<Establishment, 'localityName' | 'pro
   return `${center.localityName}, ${center.province}`
 }
 
+export type CenterMarker = {
+  center: Establishment
+  position: [number, number]
+}
+
+export function getCenterMarkers(centers: Establishment[]): CenterMarker[] {
+  return centers.flatMap((center) => {
+    const { latitude, longitude } = center
+    if (typeof latitude !== 'number' || typeof longitude !== 'number' ||
+        !(Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180)) return []
+
+    return [{ center, position: [latitude, longitude] }]
+  })
+}
+
 /** Filtra por nombre y por id de localidad */
 export function filterCenters(
   centers: Establishment[],

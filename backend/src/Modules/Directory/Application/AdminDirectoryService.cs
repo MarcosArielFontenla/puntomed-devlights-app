@@ -53,8 +53,15 @@ public sealed class AdminDirectoryService(DirectoryDbContext db)
 
         return await SaveAsync(db.Establishments, id, entry =>
         {
+            var address = input.Address.Trim();
+            if (entry.Address != address || entry.LocalityId != input.LocalityId)
+            {
+                entry.Latitude = null;
+                entry.Longitude = null;
+            }
+
             entry.Name = input.Name.Trim();
-            entry.Address = input.Address.Trim();
+            entry.Address = address;
             entry.Phone = input.Phone.Trim();
             entry.Email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim();
             entry.LocalityId = input.LocalityId;

@@ -55,7 +55,11 @@ public class EstablishmentConfiguration : IEntityTypeConfiguration<Establishment
 {
     public void Configure(EntityTypeBuilder<Establishment> builder)
     {
-        builder.ToTable("establishments");
+        builder.ToTable("establishments", table => table.HasCheckConstraint(
+            "CK_establishments_coordinates",
+            "(\"Latitude\" IS NULL AND \"Longitude\" IS NULL) OR " +
+            "(\"Latitude\" IS NOT NULL AND \"Longitude\" IS NOT NULL AND " +
+            "\"Latitude\" BETWEEN -90 AND 90 AND \"Longitude\" BETWEEN -180 AND 180)"));
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Name).IsRequired().HasMaxLength(200);
