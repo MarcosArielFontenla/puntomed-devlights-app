@@ -2,9 +2,9 @@
 
 > Proyecto académico Full Stack · Bootcamp React + .NET · Diciembre 2026
 
-PuntoMed (nombre provisional) facilita encontrar profesionales y establecimientos de salud por especialidad y localidad, conocer sus direcciones, contactos y coberturas aceptadas, y reservar turnos cuando hay disponibilidad. Los profesionales gestionan su perfil y agenda, y el administrador mantiene los catálogos de la plataforma. Es un MVP académico con datos ficticios, no un servicio de atención médica real.
+PuntoMed facilita encontrar profesionales y establecimientos de salud por especialidad y localidad, conocer sus direcciones, contactos y coberturas aceptadas, y reservar turnos cuando hay disponibilidad. Los profesionales gestionan su perfil y agenda, y el administrador mantiene los catálogos de la plataforma. Es un MVP académico con datos ficticios.
 
-La visión, los flujos y las prioridades se desarrollan en [PUNTOMED_DOCUMENTACION_PROYECTO.md](PUNTOMED_DOCUMENTACION_PROYECTO.md). Esta revisión del 29/11/2026 reemplaza el enfoque de un solo consultorio.
+La visión, los flujos y las prioridades están en [la documentación del proyecto](PUNTOMED_DOCUMENTACION_PROYECTO.md).
 
 ## Equipo
 
@@ -17,17 +17,30 @@ La visión, los flujos y las prioridades se desarrollan en [PUNTOMED_DOCUMENTACI
 
 Cada integrante trabaja en funcionalidades completas de frontend y backend, mediante issues y pull requests. Los módulos no son propiedad exclusiva de una persona.
 
-## Estado de desarrollo
+## Demo y estado del MVP
 
-**Foundation implementada.** La página inicial consulta la API y muestra su estado. La solución incluye cinco módulos registrados, pruebas de conexión y un workflow de CI.
+El MVP está integrado en `master` y desplegado en Render. La revisión `f4b3042` pasó CI y el equipo verificó los flujos en Demo el 11/12/2026. El seguimiento de la entrega está en [el issue #21](https://github.com/MarcosArielFontenla/puntomed-devlights-app/issues/21).
 
-**Identity implementada en esta rama (issue #2).** Incluye registro público de pacientes, inicio y cierre de sesión, roles y autenticación JWT. La integración a `master` queda pendiente de revisión. El directorio público tiene su propio alcance. Los perfiles profesionales, la disponibilidad y la gestión de turnos corresponden a otros issues.
+- [Abrir PuntoMed Demo](https://puntomed-web.onrender.com)
+- [Estado de la API](https://puntomed-api.onrender.com/health) y [catálogo público de centros](https://puntomed-api.onrender.com/api/directory/establishments/search)
+- [CI del commit desplegado](https://github.com/MarcosArielFontenla/puntomed-devlights-app/actions/runs/48791800375)
+
+La API Free puede tardar alrededor de un minuto en arrancar tras un período de inactividad. [Render Free](https://render.com/docs/free#spinning-down-on-idle)
+
+### Recorrido de prueba
+
+| Cuenta | Qué probar |
+|---|---|
+| Visitante | En `/profesionales`, combiná los filtros de localidad, especialidad y cobertura. En `/centros`, probá el filtro de guardia declarada y **Ver mapa**. Al abrir un marcador, verificá su dirección y el enlace a la ficha. Los centros sin coordenadas siguen en el listado. |
+| Patient | Elegí un horario desde la ficha de la Dra. Sofía Demo. Registrate o ingresá y confirmá el mismo horario. En **Mis turnos**, cancelá una reserva futura y verificá que el horario vuelva a estar disponible. |
+| Professional | Con una cuenta demo vinculada, revisá **Mi perfil**, **Mis horarios** y **Mi agenda**. En una fecha con dos turnos propios confirmados que ya terminaron, marcá uno como **Atendido** y otro como **Ausente**. Volvé a ingresar y verificá los estados en la agenda y en **Mis turnos** de ese paciente. |
+| Admin | Con una cuenta aprovisionada, revisá catálogos en `/admin/catalogos` y publicación de perfiles en `/admin/profesionales`. Confirmá el resultado en el directorio público. |
 
 ### Alcance del MVP
 
-- **P0:** catálogo público de profesionales y establecimientos; búsqueda por especialidad y localidad; perfiles con dirección, contacto y coberturas/atención particular; registro e inicio de sesión y tres roles; edición de perfil profesional, horarios, disponibilidad, reservas, cancelaciones y agenda; administración mínima de catálogos y publicación.
-- **P1:** filtro por cobertura médica, mapa, filtro de establecimientos con guardia 24 hs declarada, dashboard básico y estados de atención. La guardia es informativa y ficticia: no hay solicitudes, triage, lista de espera ni atención de emergencias.
-- **P2:** geolocalización, búsqueda por distancia, SignalR, excepciones de horarios y recordatorios por email.
+- **P0.** Catálogo público de centros y profesionales con búsqueda por especialidad y localidad, perfiles y disponibilidad. Registro de pacientes e inicio de sesión con tres roles. Edición de perfil y horarios, reserva, cancelación, agenda y administración de catálogos y publicación.
+- **P1 integrado.** Filtro de profesionales por cobertura, mapa con coordenadas ficticias, filtro de guardia 24 hs declarada, totales diarios de confirmados y cancelados, y estados administrativos Atendido y Ausente. La guardia se muestra como información de demostración.
+- **P2 para después del MVP.** Geolocalización, búsqueda por distancia, SignalR, excepciones de horarios y recordatorios por email.
 
 Simplificaciones: una especialidad y un establecimiento principal por profesional; varias coberturas seleccionables y atención particular; localidades y coberturas precargadas; turnos de 30 minutos que se confirman si hay disponibilidad. Se admiten varios establecimientos en el catálogo, sin cuentas independientes por establecimiento ni multitenancy.
 
@@ -37,15 +50,15 @@ Fuera de alcance: IA, diagnósticos, recetas, historias clínicas, integración/
 
 | Área | Tecnología |
 |---|---|
-| Frontend | React, Vite, TypeScript, Tailwind CSS, React Router |
+| Frontend | React, Vite, TypeScript, Tailwind CSS, React Router y Leaflet con mapa base de OpenStreetMap |
 | Backend | ASP.NET Core Web API (.NET 10) |
 | Arquitectura | Modular Monolith simplificado |
-| Persistencia prevista | EF Core, Npgsql, PostgreSQL |
-| Base de datos prevista | PostgreSQL en Docker (local) y Render (Demo) |
-| Autenticación prevista | ASP.NET Core Identity + JWT |
+| Persistencia | EF Core y Npgsql con PostgreSQL |
+| Base de datos | PostgreSQL 17 en Docker para desarrollo y PostgreSQL 18 en Render Demo |
+| Autenticación | ASP.NET Core Identity + JWT |
 | Testing | xUnit, Vitest |
 | CI | GitHub Actions |
-| Hosting previsto | Render (frontend y API) |
+| Hosting | Render Static Site para el frontend y Render Web Service con Docker para la API |
 | Gestión de proyecto | GitHub Issues + Projects |
 
 ## Arquitectura
@@ -67,7 +80,7 @@ flowchart TD
     DIR --> DB
 ```
 
-La API registra cinco módulos independientes. Cada módulo es un proyecto .NET con carpetas Domain, Application e Infrastructure. El diagrama incluye PostgreSQL como destino de la futura persistencia. Hoy la API arranca sin conexión a una base.
+La API registra cinco módulos. Cada módulo es un proyecto .NET con carpetas Domain, Application e Infrastructure. Los cinco usan una base PostgreSQL compartida, con un schema, un DbContext y un historial de migraciones por módulo.
 
 | Módulo | Responsabilidad |
 |---|---|
@@ -77,7 +90,7 @@ La API registra cinco módulos independientes. Cada módulo es un proyecto .NET 
 | Scheduling | Horarios y disponibilidad |
 | Appointments | Reservas, cancelaciones y estados de turnos |
 
-Las capas internas son convenciones de organización. Application puede acceder al DbContext de su módulo directamente; los controllers solo exponen HTTP y llaman servicios. Los módulos no acceden a las tablas ni DbContexts de otros módulos. Se usará un schema y migraciones por módulo cuando existan sus entidades.
+Application puede acceder al DbContext de su módulo. Los controllers exponen HTTP y delegan en servicios de aplicación. Los módulos se integran mediante IDs y contratos públicos. La reserva verifica el horario y serializa las solicitudes concurrentes por profesional con un bloqueo transaccional de PostgreSQL.
 
 No utilizamos CQRS, MediatR, repositorios genéricos, event bus ni microservicios.
 
@@ -96,6 +109,7 @@ backend/
   src/Modules/          # Identity, Directory, Professionals, Scheduling, Appointments
   tests/PuntoMed.Tests/
   Dockerfile
+docs/DEPLOY_RENDER.md   # Operación y verificación de Render Demo
 AGENTS.md               # Convenciones para agentes de código
 .github/
   workflows/            # CI
@@ -109,7 +123,7 @@ AGENTS.md               # Convenciones para agentes de código
 - SDK .NET 10.0.405 o un parche posterior de la banda 10.0.4xx (ver `backend/global.json`).
 - Node.js 22.23.5 y npm. El CI toma la versión de Node de `frontend/.nvmrc`.
 - IDE a elección: Visual Studio, Rider o VS Code con soporte C# y TypeScript.
-- Acceso al repo; PostgreSQL será necesario cuando se incorporen funcionalidades persistentes, no para ejecutar el health inicial.
+- Docker con Compose v2 para los datos y flujos de desarrollo.
 
 Comprobar herramientas:
 
@@ -132,6 +146,8 @@ npm run dev
 Ejecutá `npm run setup` en el primer clon o después de un `git pull`. El comando prepara PostgreSQL local, instala las dependencias, crea los roles faltantes y configura JWT en User Secrets. Descubre los DbContext registrados en la API y aplica las migraciones que figuran en tu copia del código y están pendientes en cada historial. Así, cuando un módulo incorpora su primer contexto y sus migraciones, el equipo puede usar el mismo comando sin editar el script. Al repetirlo, conserva los datos existentes y la clave JWT válida.
 
 `npm run dev` arranca PostgreSQL si estaba detenido y levanta la API con los datos demo y el frontend en una terminal. Abrí [PuntoMed](http://localhost:5173) o [el health de la API](http://localhost:5080/health). Cerrá los servidores con `Ctrl+C`. Para detener PostgreSQL, ejecutá `docker compose stop postgres`.
+
+En una base local nueva, podés recorrer el catálogo y registrar un paciente. Para probar una reserva completa, [aprovisioná las cuentas locales](#aprovisionamiento-local-de-identity), [vinculá Professional con un perfil demo publicado](#vincular-la-cuenta-professional-a-un-perfil-demo) y creá franjas en **Mis horarios**. El aprovisionamiento de Render prepara esas cuentas y el horario inicial en su propia base.
 
 Para depurar un paso de preparación o ejecutar cada servicio por separado, usá los comandos manuales de abajo.
 
@@ -179,7 +195,7 @@ La configuración local apunta al backend del puerto 5080. Para cambiarla, copia
 VITE_API_BASE_URL=http://localhost:5080
 ```
 
-Abrir la aplicación y comprobar que la pantalla inicial informe conexión con la API. Mantener las dos terminales ejecutándose.
+Abrí **Profesionales** o **Centros médicos** para comprobar que se cargue el catálogo desde la API. Si estás usando una base nueva, aplicá las migraciones con `npm run setup` antes de iniciar la API. Mantené las dos terminales ejecutándose.
 
 ### 4. Validar antes de enviar un PR
 
@@ -204,7 +220,7 @@ npm run build
 
 `npm run test` ejecuta Vitest una vez. GitHub Actions reproduce estas verificaciones por cada PR y cada push a la rama predeterminada.
 
-Para probar la competencia por un turno, configurá `PUNTOMED_BOOKING_API_TEST_CONNECTION` con la conexión a una base PostgreSQL de prueba llamada `puntomed_booking_api_test` en `127.0.0.1`, en un puerto distinto del de desarrollo (55432). Desde `backend/`, ejecutá `dotnet test --filter FullyQualifiedName~BookingApiTests`. La prueba aplica las migraciones, registra dos pacientes y comprueba que dos solicitudes simultáneas dejan una sola reserva confirmada. La conexión es opcional para el resto de la suite.
+Para probar las reservas con PostgreSQL, configurá `PUNTOMED_BOOKING_API_TEST_CONNECTION` con la conexión a una base descartable `puntomed_booking_api_test` en `127.0.0.1`, en un puerto distinto del de desarrollo (55432). Desde `backend/`, ejecutá `dotnet test --filter FullyQualifiedName~BookingApiTests`. La suite aplica migraciones y comprueba la reserva simultánea de dos pacientes, los permisos, la cancelación, la agenda y el registro de asistencia. La conexión es opcional para el resto de la suite.
 
 ## PostgreSQL de desarrollo
 
@@ -217,7 +233,7 @@ docker compose ps postgres
 
 El script crea `puntomed_dev` en `127.0.0.1:55432`, espera una consulta SQL exitosa y configura `ConnectionStrings:DefaultConnection` en los user-secrets de la API. Genera una contraseña por máquina en `.puntomed-dev-password.key`, excluida de Git. Conservá ese archivo junto al volumen. Si ya tenías otra conexión, el script la conserva y te avisa. Para elegir la local, respaldá el valor anterior en privado, ejecutá `dotnet user-secrets remove "ConnectionStrings:DefaultConnection" --project backend/src/API/PuntoMed.API.csproj` y repetí el arranque.
 
-Para detener la base, usá `docker compose stop postgres`. Al volver a ejecutar el script se reutilizan los datos y la credencial. Si el puerto está ocupado, liberalo antes de arrancar. La base de demo se configura por separado en el host con `ConnectionStrings__DefaultConnection`. Las variables `VITE_` son públicas en el navegador.
+Para detener la base, usá `docker compose stop postgres`. Al volver a ejecutar el script se reutilizan los datos y la credencial. Si el puerto está ocupado, liberalo antes de arrancar. Render Demo usa sus propias variables `PG*` para conectarse a PostgreSQL. Las variables `VITE_` son públicas en el navegador.
 
 Con los datos demo habilitados, Directory inicializa los cuatro catálogos juntos solo cuando están vacíos. Si la base ya tiene registros, incluso una carga parcial, conserva los datos. Así un reinicio después de renombrar o desactivar un catálogo mantiene la edición administrativa.
 
@@ -257,7 +273,7 @@ Desde `backend/`, verificá la conexión local antes de aplicar `InitialIdentity
 
 ```powershell
 dotnet tool restore
-dotnet ef database update InitialIdentity --context IdentityDbContext --project src/Modules/Identity --startup-project src/API -- --environment Development
+dotnet ef database update --context IdentityDbContext --project src/Modules/Identity --startup-project src/API -- --environment Development
 ```
 
 Identity usa el schema `identity` y su historial `identity.__EFMigrationsHistory`. La API no aplica migraciones al arrancar.
@@ -328,7 +344,7 @@ En el host, las variables equivalentes son `Jwt__Issuer`, `Jwt__Audience` y `Jwt
 | `POST /api/auth/login` | JSON con `email` y `password` | `200` con `accessToken`, `tokenType` (`Bearer`) y `expiresAtUtc` |
 | `GET /api/auth/me` | Encabezado `Authorization: Bearer <token>` | `200` con `userId`, `role` y `patientId` (nulo para Professional y Admin) |
 
-Login responde `400` ante entradas inválidas, `401` con un mensaje genérico ante credenciales rechazadas, `413` si el cuerpo supera 8 KiB y `429` con `Retry-After` cuando corresponde. `/api/auth/me` admite los tres roles y responde `401` ante una sesión ausente o inválida. Las pruebas de integración verifican `403` para un rol sin permiso mediante rutas exclusivas de pruebas. Su verificación en una ruta de producto queda para el primer recurso con permisos específicos.
+Login responde `400` ante entradas inválidas, `401` con un mensaje genérico ante credenciales rechazadas, `413` si el cuerpo supera 8 KiB y `429` con `Retry-After` cuando corresponde. `/api/auth/me` admite los tres roles y responde `401` ante una sesión ausente o inválida. Las rutas de agenda, turnos propios y administración aplican políticas por rol. Las pruebas de integración cubren sus permisos.
 
 El token vence tras 15 minutos, con una tolerancia de reloj de hasta 30 segundos. La API verifica el estado y rol actuales en cada solicitud protegida. Un token aún vigente puede volver a ser válido si se reactiva la cuenta o se restaura su rol anterior. En este MVP el token no se renueva y el cierre de sesión del cliente no revoca el token en el servidor.
 
@@ -336,17 +352,17 @@ El inicio de sesión admite diez solicitudes por minuto por IP, con un contador 
 
 ### Sesión en React
 
-El formulario de `/registro` crea una cuenta de paciente y redirige a `/ingresar`. El inicio de sesión consulta `/api/auth/me` antes de navegar. El destino temporal de Patient es `/centros` y el de Professional y Admin es `/`.
+El formulario de `/registro` crea una cuenta de paciente y redirige a `/ingresar`. El inicio de sesión consulta `/api/auth/me` y navega a `/centros` para Patient, `/mi-perfil` para Professional o `/admin` para Admin. Si el paciente arrancó una reserva, el registro y el login conservan la selección y verifican la disponibilidad al volver.
 
-La sesión se conserva en memoria durante la navegación. Al recargar, cerrar sesión, vencer el token o recibir un `401` de una solicitud autenticada, hay que volver a ingresar. El cliente conserva la sesión ante un `403` y devuelve un error de permisos a la pantalla que hizo la consulta. Su verificación visual queda para una pantalla con permisos específicos. El directorio público funciona sin el token. Ante un `429`, el formulario respeta `Retry-After` cuando el navegador puede leerlo y espera un minuto cuando falta o CORS lo oculta.
+La sesión se conserva en memoria durante la navegación. Al recargar, cerrar sesión, vencer el token o recibir un `401` de una solicitud autenticada, hay que volver a ingresar. El cliente conserva la sesión ante un `403` y devuelve un error de permisos a la pantalla que hizo la consulta. El directorio público funciona sin el token. Ante un `429`, el formulario respeta `Retry-After` cuando el navegador puede leerlo y espera un minuto cuando falta o CORS lo oculta.
 
 ## Cómo trabajamos
 
 1. Revisar el Project y tomar el issue asignado por el TL; leer AGENTS.md y la documentación funcional.
 2. Leer su alcance y criterios de aceptación. Consultar dudas antes de introducir cambios de arquitectura.
-3. Actualizar la rama base y crear una rama por issue, incluyendo el nombre de la integrante.
+3. Actualizar `master` y crear una rama por issue con el prefijo que corresponda (`feat/`, `fix/`, `chore/`). Identificar en el nombre el número de issue y el cambio.
 4. Implementar la funcionalidad completa, escribir las pruebas pertinentes y validar localmente.
-5. Abrir PR hacia la rama principal, con el issue relacionado (Closes #N).
+5. Abrir un PR hacia `master` y vincular el issue. Usar `Closes #N` cuando el PR cumple sus criterios de aceptación.
 6. Revisar el código entre compañeras/os, atender comentarios y esperar CI aprobado.
 7. Al hacer merge, verificar que el issue y estado del Project se actualicen.
 
@@ -398,10 +414,10 @@ El [Backlog](https://github.com/users/MarcosArielFontenla/projects/9/views/1) re
 
 Feature freeze: 11/12. No agregar funcionalidades después; priorizar estabilidad.
 
-## Despliegue previsto
+## Despliegue en Render
 
 - Render Demo aloja `puntomed-web` como Static Site, `puntomed-api` como Web Service Docker y `puntomed-db` como PostgreSQL privado. El frontend y la API usan HTTPS.
-- El [runbook de Render](docs/DEPLOY_RENDER.md) documenta servicios, variables, migraciones de los cinco módulos y aprovisionamiento de datos ficticios.
+- La [guía de Render Free](docs/DEPLOY_RENDER.md) documenta la configuración, el aprovisionamiento y la actualización manual de API y web. Verificá el commit que queda **Live** en cada servicio.
 
 Para probar el contenedor localmente, creá en la raíz un archivo ignorado por Git llamado `.env.identity-docker.local`. El contenedor necesita `Jwt__Issuer`, `Jwt__Audience` y `Jwt__SigningKey` incluso para responder a `/health`. Usá un archivo local con acceso restringido y una clave descartable de al menos 32 bytes aleatorios codificados en Base64. Los valores de emisor y audiencia del ejemplo son ficticios. Este bloque de PowerShell crea el archivo sin mostrar la clave ni escribirla literalmente en el historial. Si ya existe, revisá su configuración en privado.
 

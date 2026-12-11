@@ -2,6 +2,8 @@
 
 > Revisión 2 · 29/11/2026 · Plataforma de acceso a servicios de salud
 
+> Este documento conserva las instrucciones de Foundation para Sprint 1. Para instalar, probar y desplegar el MVP actual, consultá el [README](README.md) y la [guía de Render](docs/DEPLOY_RENDER.md).
+
 Actuá como Senior Full Stack Engineer. Trabajá sobre el repositorio local que abrió Marcos (TL). El objetivo de esta sesión es generar una base compilable, ejecutable, testeable y fácil de clonar para un equipo de bootcamp. No implementar el producto completo.
 
 ## 1. Contexto y restricciones del producto
