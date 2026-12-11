@@ -1,9 +1,10 @@
 import { useCallback } from 'react'
 import { Link, useLocation } from 'react-router'
 import { AsyncContent } from '../../../components/AsyncContent'
+import { ImageWithFallback } from '../../../components/ImageWithFallback'
 import { useApiData } from '../../../lib/useApiData'
 import { usePageTitle } from '../../../lib/usePageTitle'
-import { getLocalities, getSpecialties, searchEstablishments } from '../api'
+import { getCoverages, getLocalities, getSpecialties, searchEstablishments } from '../api'
 import { CenterCard } from '../components/CenterCard'
 import { EmergencyNotice } from '../components/EmergencyDeclaration'
 import { SearchFiltersForm } from '../components/SearchFiltersForm'
@@ -27,10 +28,16 @@ export function DirectorySearchPage({ kind }: { kind: 'centers' | 'professionals
 
   const localities = useApiData(getLocalities)
   const specialties = useApiData(getSpecialties)
+  const coveragesFetcher = useCallback(
+    (signal: AbortSignal) => (professionals ? getCoverages(signal) : Promise.resolve([])),
+    [professionals],
+  )
+  const coverages = useApiData(coveragesFetcher)
 
-  // La guardia de 24 hs solo existe en la búsqueda de centros
+  // La cobertura solo existe en profesionales; la guardia de 24 hs solo en centros
+  const coverageId = professionals ? filters.coverageId : ''
   const emergency24h = !professionals && filters.emergency24h
-  const hasFilters = Boolean(filters.query || filters.localityId || filters.specialtyName || emergency24h)
+  const hasFilters = Boolean(filters.query || filters.localityId || filters.specialtyName || coverageId || emergency24h)
 
   return (
     <main className="flex-1 max-w-[1280px] w-full mx-auto px-page-margin py-gutter-xl">
@@ -44,7 +51,7 @@ export function DirectorySearchPage({ kind }: { kind: 'centers' | 'professionals
             className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-secondary hover:underline self-start md:self-auto"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              person_search
+              {professionals ? 'apartment' : 'person_search'}
             </span>
             <span>{professionals ? 'Buscar por centro médico' : 'Buscar por profesional'}</span>
           </Link>
@@ -54,8 +61,10 @@ export function DirectorySearchPage({ kind }: { kind: 'centers' | 'professionals
           filters={filters}
           localities={localities.state.status === 'success' ? localities.state.data : []}
           specialties={specialties.state.status === 'success' ? specialties.state.data : []}
+          coverages={coverages.state.status === 'success' ? coverages.state.data : []}
           nameLabel={professionals ? "Nombre del profesional" : "Nombre del centro"}
           namePlaceholder={professionals ? "Ej. Sofía" : "Ej. Clínica Demo..."}
+          showCoverageFilter={professionals}
           showEmergencyFilter={!professionals}
           onChange={updateFilter}
           onReset={resetFilters}
@@ -89,9 +98,10 @@ export function DirectorySearchPage({ kind }: { kind: 'centers' | 'professionals
             // key = filtros que van al backend: al cambiarlos el componente se remonta y vuelve a
             // "cargando", así nunca se ven resultados viejos mientras llegan los nuevos.
             <Results
-              key={`${filters.localityId}|${specialtyId}|${emergency24h}`}
+              key={`${filters.localityId}|${specialtyId}|${coverageId}|${emergency24h}`}
               localityId={filters.localityId}
               specialtyId={specialtyId}
+              coverageId={coverageId}
               emergency24h={emergency24h}
               query={filters.query}
               hasFilters={hasFilters}
@@ -107,6 +117,7 @@ export function DirectorySearchPage({ kind }: { kind: 'centers' | 'professionals
 interface ResultFilters {
   localityId: string
   specialtyId: string
+  coverageId: string
   emergency24h: boolean
   query: string
   hasFilters: boolean
@@ -148,7 +159,6 @@ function CentersResults({ localityId, specialtyId, emergency24h, query, hasFilte
               <span className="tabular-nums font-semibold text-light-on-surface">{visible.length}</span>{' '}
               centros habilitados.
             </p>
-            {/* Si hay guardias a la vista, se aclara que son datos de demo y que la atención puede variar */}
             {(emergency24h || visible.some((center) => center.hasEmergency24h)) && (
               <div className="mb-gutter-md">
                 <EmergencyNotice />
@@ -166,10 +176,10 @@ function CentersResults({ localityId, specialtyId, emergency24h, query, hasFilte
   )
 }
 
-function ProfessionalsResults({ localityId, specialtyId, query, onReset }: ResultFilters) {
+function ProfessionalsResults({ localityId, specialtyId, coverageId, query, onReset }: ResultFilters) {
   const fetcher = useCallback(
-    (signal: AbortSignal) => searchProfessionals({ localityId, specialtyId }, signal),
-    [localityId, specialtyId],
+    (signal: AbortSignal) => searchProfessionals({ localityId, specialtyId, coverageId }, signal),
+    [localityId, specialtyId, coverageId],
   )
   const { state, retry } = useApiData(fetcher)
   return (
@@ -177,15 +187,89 @@ function ProfessionalsResults({ localityId, specialtyId, query, onReset }: Resul
       {(profiles) => {
         const visible = profiles.filter(p => matchesName(p.name, query))
         if (!visible.length) return <EmptyResults title="No encontramos profesionales con esos filtros" onReset={onReset} />
-        return <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
-          {visible.map(p => <li key={p.id} className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg">
-            <h2 className="font-headline text-title-lg text-light-primary">
-              <Link className="hover:underline" to={'/profesionales/' + p.id}>{p.name}</Link>
-            </h2>
-            <p className="mt-2">{p.specialty.name}</p>
-            <p className="text-light-on-surface-variant">{p.establishment.name} · {p.establishment.location.name}</p>
-          </li>)}
-        </ul>
+        return (
+          <>
+            <p className="font-body text-body-md text-light-on-surface-variant mb-gutter-md">
+              Mostrando{' '}
+              <span className="tabular-nums font-semibold text-light-on-surface">{visible.length}</span>{' '}
+              {visible.length === 1 ? 'profesional publicado' : 'profesionales publicados'}.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
+              {visible.map((p) => {
+                const coverages = p.coverages ?? []
+                return (
+                  <article
+                    key={p.id}
+                    className="h-full bg-light-surface-container-lowest rounded-lg border border-light-outline-variant p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md"
+                  >
+                    <div className="flex flex-col gap-gutter-md">
+                      <header className="flex items-start gap-gutter-md">
+                        <ImageWithFallback
+                          src=""
+                          alt={p.name}
+                          className="w-16 h-16 rounded-full object-cover border border-light-outline-variant shrink-0"
+                          fallbackIcon="person"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <h2 className="font-headline text-title-lg text-light-primary truncate">
+                            <Link className="hover:underline" to={`/profesionales/${p.id}`}>
+                              {p.name}
+                            </Link>
+                          </h2>
+                          <p className="font-body text-body-sm text-light-secondary font-semibold">
+                            {p.specialty.name}
+                          </p>
+                          <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+                            <Link className="hover:underline" to={`/centros/${p.establishment.id}`}>
+                              {p.establishment.name}
+                            </Link>{' '}
+                            · {p.establishment.location.name}
+                          </p>
+                        </div>
+                      </header>
+
+                      {(coverages.length > 0 || p.acceptsPrivateCare) && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-label text-label-md text-light-on-surface-variant mr-0.5">
+                            Coberturas:
+                          </span>
+                          {coverages.map((coverage) => (
+                            <span
+                              key={coverage.id}
+                              className="px-2.5 py-0.5 rounded-full font-label text-label-md bg-soft-blue text-on-soft-blue"
+                            >
+                              {coverage.name}
+                            </span>
+                          ))}
+                          {p.acceptsPrivateCare && (
+                            <span className="px-2.5 py-0.5 rounded-full font-label text-label-md bg-soft-mint text-on-soft-mint">
+                              Particular
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <footer className="pt-gutter-md border-t border-light-surface-container grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                      <Link
+                        to={`/profesionales/${p.id}`}
+                        className="w-full inline-flex items-center justify-center px-4 py-2.5 rounded border border-light-outline-variant text-light-primary font-label text-label-lg hover:bg-soft-blue transition-colors duration-state-change whitespace-nowrap"
+                      >
+                        Ver perfil
+                      </Link>
+                      <Link
+                        to={`/reservar?professionalId=${encodeURIComponent(p.id)}`}
+                        className="w-full inline-flex items-center justify-center px-4 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change whitespace-nowrap"
+                      >
+                        Reservar turno
+                      </Link>
+                    </footer>
+                  </article>
+                )
+              })}
+            </div>
+          </>
+        )
       }}
     </AsyncContent>
   )
@@ -203,7 +287,7 @@ function EmptyResults({ title, onReset }: { title: string; onReset: () => void }
       </span>
       <h2 className="font-headline text-title-lg text-light-primary">{title}</h2>
       <p className="font-body text-body-md text-light-on-surface-variant">
-        Probá otra localidad o especialidad, o limpiá la búsqueda.
+        Probá otra localidad, especialidad o cobertura, o limpiá la búsqueda.
       </p>
       <button
         type="button"

@@ -6,8 +6,11 @@ interface SearchFiltersFormProps {
   filters: SearchFilterValues
   localities: Locality[]
   specialties: CatalogItem[]
+  coverages?: CatalogItem[]
   nameLabel: string
   namePlaceholder: string
+  /** Muestra el selector de cobertura (solo tiene sentido en la búsqueda de profesionales). */
+  showCoverageFilter?: boolean
   /** Muestra la casilla "guardia de 24 hs" (solo tiene sentido en la búsqueda de centros). */
   showEmergencyFilter?: boolean
   onChange: (key: FilterKey, value: string) => void
@@ -26,14 +29,20 @@ export function SearchFiltersForm({
   filters,
   localities,
   specialties,
+  coverages = [],
   nameLabel,
   namePlaceholder,
+  showCoverageFilter = false,
   showEmergencyFilter = false,
   onChange,
   onReset,
 }: SearchFiltersFormProps) {
   const hasFilters = Boolean(
-    filters.query || filters.localityId || filters.specialtyName || (showEmergencyFilter && filters.emergency24h),
+    filters.query ||
+      filters.localityId ||
+      filters.specialtyName ||
+      (showCoverageFilter && filters.coverageId) ||
+      (showEmergencyFilter && filters.emergency24h),
   )
 
   // Si la URL trae una especialidad que no existe, el select la muestra como no disponible
@@ -44,7 +53,7 @@ export function SearchFiltersForm({
 
   return (
     <div className="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant p-gutter-md grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-end">
-      <div className="md:col-span-4">
+      <div className={showCoverageFilter ? 'md:col-span-3' : 'md:col-span-4'}>
         <label className="flex flex-col gap-1">
           <span className="font-label text-label-md text-light-on-surface">{nameLabel}</span>
           <input
@@ -98,7 +107,28 @@ export function SearchFiltersForm({
         </label>
       </div>
 
-      <div className="md:col-span-2">
+      {showCoverageFilter && (
+        <div className="md:col-span-3">
+          <label className="flex flex-col gap-1">
+            <span id="search-coverage" className="font-label text-label-md text-light-on-surface">Cobertura</span>
+            <select aria-labelledby="search-coverage"
+              value={filters.coverageId}
+              onChange={(e) => onChange('cob', e.target.value)}
+              className={fieldClass}
+            >
+              <option value="">Todas las coberturas</option>
+              {/* Las coberturas vienen de la API (solo las activas) */}
+              {coverages.map((coverage) => (
+                <option key={coverage.id} value={coverage.id}>
+                  {coverage.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+
+      <div className={showCoverageFilter ? 'md:col-span-2 md:col-start-11' : 'md:col-span-2'}>
         <button
           type="button"
           onClick={onReset}

@@ -26,7 +26,7 @@ const renderCard = (c: Establishment) =>
     </MemoryRouter>,
   )
 
-it('la tarjeta muestra la guardia como declarada y de demostración solo si el centro la declara', () => {
+it('la tarjeta identifica la guardia como declarada y ficticia solo si el centro la declara', () => {
   const html = renderCard(center)
   expect(html).toContain('Guardia 24 hs')
   expect(html).toContain('declarada · dato de demo')
@@ -44,6 +44,7 @@ const filters: SearchFilterValues = {
   query: '',
   localityId: '',
   specialtyName: '',
+  coverageId: '',
   emergency24h: true,
 }
 

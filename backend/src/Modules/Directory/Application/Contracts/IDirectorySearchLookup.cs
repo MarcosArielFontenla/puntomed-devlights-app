@@ -23,4 +23,14 @@ public interface IDirectorySearchLookup
     Task<IReadOnlyList<CatalogItem>> FindActiveSpecialtiesAsync(
         IReadOnlyCollection<Guid> specialtyIds,
         CancellationToken cancellationToken);
+
+    /// <summary>Devuelve solo las coberturas ACTIVAS de la lista ordenadas por nombre.</summary>
+    Task<IReadOnlyList<CatalogItem>> FindActiveCoveragesAsync(
+        IReadOnlyCollection<Guid> coverageIds,
+        CancellationToken cancellationToken);
+
+    /// <summary>Indica si la cobertura existe y está activa en el catálogo.</summary>
+    Task<bool> IsCoverageActiveAsync(
+        Guid coverageId,
+        CancellationToken cancellationToken);
 }

@@ -1,16 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { AsyncContent } from '../components/AsyncContent'
-import { ImageWithFallback } from '../components/ImageWithFallback'
 import { getEstablishments, getLocalities, getSpecialties } from '../features/directory/api'
 import { CenterCard } from '../features/directory/components/CenterCard'
 import { specialtyIcon } from '../features/directory/presentation'
 import { useApiData } from '../lib/useApiData'
 import { usePageTitle } from '../lib/usePageTitle'
-
-// Pegá acá la URL de HERO_IMAGE de src/data/mockData.ts del diseño.
-// Si queda vacía, se muestra un panel con ícono.
-const HERO_IMAGE_URL = ''
 
 export function Home() {
   usePageTitle('Turnos médicos en Argentina')
@@ -19,18 +14,20 @@ export function Home() {
   const [searchMode, setSearchMode] = useState<'prof' | 'centros'>('prof')
   const [query, setQuery] = useState('')
   const [localityId, setLocalityId] = useState('')
+  const [specialtyName, setSpecialtyName] = useState('')
 
   // Datos reales del backend (solo registros activos)
   const localities = useApiData(getLocalities)
   const specialties = useApiData(getSpecialties)
   const establishments = useApiData(getEstablishments)
 
-  // Arma /profesionales?q=...&loc=... o /centros?q=...&loc=...
+  // Arma /profesionales?q=...&loc=...&esp=... o /centros?q=...&loc=...&esp=...
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     const params = new URLSearchParams()
     if (query.trim()) params.set('q', query.trim())
     if (localityId) params.set('loc', localityId)
+    if (specialtyName) params.set('esp', specialtyName)
     const qs = params.toString()
     const base = searchMode === 'prof' ? '/profesionales' : '/centros'
     navigate(qs ? `${base}?${qs}` : base)
@@ -50,9 +47,9 @@ export function Home() {
     <main className="flex-1">
       {/* Hero y buscador */}
       <section className="bg-soft-blue border-b border-light-outline-variant">
-        <div className="max-w-[1280px] mx-auto px-page-margin py-section grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
-          <div className="lg:col-span-7 flex flex-col gap-gutter-lg">
-            <div className="flex flex-col gap-gutter-sm">
+        <div className="max-w-[1280px] mx-auto px-page-margin py-section">
+          <div className="max-w-5xl mx-auto flex flex-col gap-gutter-lg">
+            <div className="flex flex-col gap-gutter-sm text-center items-center">
               <h1 className="font-headline text-display-lg-mobile md:text-display-lg text-light-primary text-balance">
                 Encontrá tu profesional de salud y reservá turno sin vueltas
               </h1>
@@ -92,10 +89,10 @@ export function Home() {
                 onSubmit={handleSubmit}
                 className="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-end"
               >
-                <div className="md:col-span-5">
+                <div className="md:col-span-3">
                   <label className="flex flex-col gap-1">
                     <span className="font-label text-label-md text-light-on-surface">
-                      Especialidad o nombre
+                      {searchMode === 'prof' ? 'Nombre del profesional' : 'Nombre del centro'}
                     </span>
                     <div className="relative flex items-center">
                       <span
@@ -110,7 +107,7 @@ export function Home() {
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder={
                           searchMode === 'prof'
-                            ? 'Ej. Cardiología, Pediatría...'
+                            ? 'Ej. Sofía'
                             : 'Ej. Clínica Demo...'
                         }
                         className={`${inputClass} pl-10 pr-3`}
@@ -119,9 +116,9 @@ export function Home() {
                   </label>
                 </div>
 
-                <div className="md:col-span-4">
+                <div className="md:col-span-3">
                   <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-md text-light-on-surface">
+                    <span id="home-locality" className="font-label text-label-md text-light-on-surface">
                       Localidad
                     </span>
                     <div className="relative flex items-center">
@@ -132,6 +129,7 @@ export function Home() {
                         location_on
                       </span>
                       <select
+                        aria-labelledby="home-locality"
                         value={localityId}
                         onChange={(e) => setLocalityId(e.target.value)}
                         className={`${inputClass} pl-10 pr-8`}
@@ -148,7 +146,37 @@ export function Home() {
                   </label>
                 </div>
 
-                <div className="md:col-span-3">
+                <div className="md:col-span-4">
+                  <label className="flex flex-col gap-1">
+                    <span id="home-specialty" className="font-label text-label-md text-light-on-surface">
+                      Especialidad
+                    </span>
+                    <div className="relative flex items-center">
+                      <span
+                        aria-hidden="true"
+                        className="material-symbols-outlined text-light-on-surface-variant text-[20px] absolute left-3 pointer-events-none"
+                      >
+                        medical_services
+                      </span>
+                      <select
+                        aria-labelledby="home-specialty"
+                        value={specialtyName}
+                        onChange={(e) => setSpecialtyName(e.target.value)}
+                        className={`${inputClass} pl-10 pr-9`}
+                      >
+                        <option value="">Todas las especialidades</option>
+                        {specialties.state.status === 'success' &&
+                          specialties.state.data.map((specialty) => (
+                            <option key={specialty.id} value={specialty.name}>
+                              {specialty.name}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  </label>
+                </div>
+
+                <div className="md:col-span-2">
                   <button
                     type="submit"
                     className="w-full px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer whitespace-nowrap"
@@ -161,7 +189,7 @@ export function Home() {
 
             {/* Búsquedas frecuentes: las primeras especialidades del catálogo */}
             {specialties.state.status === 'success' && specialties.state.data.length > 0 && (
-              <div className="flex flex-wrap items-center gap-gutter-sm">
+              <div className="flex flex-wrap items-center justify-center gap-gutter-sm">
                 <span className="font-label text-label-md text-light-on-surface-variant">
                   Búsquedas frecuentes:
                 </span>
@@ -176,18 +204,6 @@ export function Home() {
                 ))}
               </div>
             )}
-          </div>
-
-          <div className="lg:col-span-5">
-            <div className="rounded-xl overflow-hidden border border-light-outline-variant shadow-sm bg-light-surface-container-lowest">
-              <ImageWithFallback
-                src={HERO_IMAGE_URL}
-                alt="Recepción luminosa de un centro médico moderno"
-                className="w-full h-[340px] object-cover"
-                fallbackIcon="medical_services"
-                fallbackLabel="PuntoMed"
-              />
-            </div>
           </div>
         </div>
       </section>
