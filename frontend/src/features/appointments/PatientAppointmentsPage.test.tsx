@@ -39,3 +39,14 @@ it('permite conservar el turno y manda la cancelación solo después de confirma
   expect(container.textContent).toContain('Cancelado')
   expect(container.textContent).not.toContain('Cancelar turno')
 })
+
+it('muestra Atendido y Ausente sin ofrecer cancelación', async () => {
+  const row = { startsAtUtc: '2020-07-10T14:00:00Z', professionalName: 'Dra. Demo' }
+  await renderPage(vi.fn().mockResolvedValue(Response.json([
+    { ...row, id: 'completed', status: 'Completed' },
+    { ...row, id: 'absent', status: 'NoShow' },
+  ])))
+  expect(container.textContent).toContain('Atendido')
+  expect(container.textContent).toContain('Ausente')
+  expect(container.textContent).not.toContain('Cancelar turno')
+})

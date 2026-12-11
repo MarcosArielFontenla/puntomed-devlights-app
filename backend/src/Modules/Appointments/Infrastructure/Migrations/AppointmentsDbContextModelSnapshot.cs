@@ -18,7 +18,7 @@ namespace PuntoMed.Modules.Appointments.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("appointments")
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -52,7 +52,7 @@ namespace PuntoMed.Modules.Appointments.Infrastructure.Migrations
 
                     b.ToTable("appointments", "appointments", t =>
                         {
-                            t.HasCheckConstraint("CK_appointments_status", " \"Status\" IN (1, 2) ");
+                            t.HasCheckConstraint("CK_appointments_status", " \"Status\" IN (1, 2, 3, 4) ");
 
                             t.HasCheckConstraint("CK_appointments_time_range", " \"StartsAt\" < \"EndsAt\" ");
                         });

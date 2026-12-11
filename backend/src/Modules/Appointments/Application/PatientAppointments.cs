@@ -12,8 +12,8 @@ public sealed class PatientAppointments(AppointmentsDbContext db, TimeProvider c
     public Task<List<PatientAppointment>> ListAsync(Guid patientId, CancellationToken ct) =>
         db.Appointments.AsNoTracking().Where(a => a.PatientId == patientId)
             .OrderByDescending(a => a.StartsAt).ThenBy(a => a.Id)
-            .Select(a => new PatientAppointment(a.Id, a.ProfessionalId, a.StartsAt,
-                a.Status == AppointmentStatus.Cancelled ? "Cancelled" : "Confirmed")).ToListAsync(ct);
+            .Select(a => new PatientAppointment(a.Id, a.ProfessionalId, a.StartsAt, a.Status.ToString()))
+            .ToListAsync(ct);
 
     public async Task<CancellationResult> CancelAsync(Guid patientId, Guid id, CancellationToken ct)
     {

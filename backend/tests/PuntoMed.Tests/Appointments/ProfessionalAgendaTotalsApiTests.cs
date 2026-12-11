@@ -1,11 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PuntoMed.Modules.Appointments.Domain;
 using PuntoMed.Modules.Appointments.Infrastructure;
-using PuntoMed.Modules.Identity.Infrastructure.Persistence;
-using PuntoMed.Modules.Identity.Infrastructure.Provisioning;
 using Xunit;
 
 namespace PuntoMed.Tests.Appointments;
@@ -19,20 +16,8 @@ public sealed partial class BookingApiTests
         using var client = host.CreateClient();
         await using var scope = host.Services.CreateAsyncScope();
         var services = scope.ServiceProvider;
-        async Task<(Guid Id, string Token)> ProfessionalAsync()
-        {
-            var email = $"totals-{Guid.NewGuid():N}@example.test";
-            var password = Guid.NewGuid().ToString("N");
-            await services.GetRequiredService<IdentityProvisioner>().ProvisionAsync(new IdentityProvisioningOptions
-            {
-                Professional = new DemoAccountOptions { Email = email, Password = password }
-            });
-            var id = await services.GetRequiredService<IdentityDbContext>().Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
-            var profile = await CreateProfileAsync(services, id);
-            return (profile.Id, await LoginAsync(client, email, password));
-        }
-        var first = await ProfessionalAsync();
-        var second = await ProfessionalAsync();
+        var first = await CreateProfessionalAccountAsync(client, services);
+        var second = await CreateProfessionalAccountAsync(client, services);
         var patient = await RegisterPatientAsync(client);
         var db = services.GetRequiredService<AppointmentsDbContext>();
         var midnight = new DateTimeOffset(2030, 7, 10, 3, 0, 0, TimeSpan.Zero); // 00:00 ART

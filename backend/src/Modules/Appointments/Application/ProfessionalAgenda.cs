@@ -4,14 +4,15 @@ using PuntoMed.Modules.Appointments.Infrastructure;
 
 namespace PuntoMed.Modules.Appointments.Application;
 
-public sealed record AgendaAppointment(Guid Id, Guid PatientId, DateTimeOffset StartsAtUtc, string Status);
+public sealed record AgendaAppointment(Guid Id, Guid PatientId, DateTimeOffset StartsAtUtc, string Status, bool CanRecordAttendance);
+public enum AttendanceResult { Saved, Missing, Unavailable }
 
 /// <summary>
 /// Cantidad de turnos confirmados y cancelados de una agenda en un día.
 /// </summary>
 public sealed record AgendaTotals(int Confirmed, int Cancelled);
 
-public sealed class ProfessionalAgenda(AppointmentsDbContext db)
+public sealed class ProfessionalAgenda(AppointmentsDbContext db, TimeProvider clock)
 {
     private static readonly TimeZoneInfo Argentina = TimeZoneInfo.FindSystemTimeZoneById("America/Argentina/Buenos_Aires");
 
@@ -45,10 +46,29 @@ public sealed class ProfessionalAgenda(AppointmentsDbContext db)
     public Task<List<AgendaAppointment>> ForDayAsync(Guid professionalId, DateOnly day, CancellationToken ct)
     {
         var (start, end) = DayRange(day);
+        var now = clock.GetUtcNow();
         return db.Appointments.AsNoTracking()
             .Where(a => a.ProfessionalId == professionalId && a.StartsAt >= start && a.StartsAt < end)
             .OrderBy(a => a.StartsAt).ThenBy(a => a.Id)
-            .Select(a => new AgendaAppointment(a.Id, a.PatientId, a.StartsAt,
-                a.Status == AppointmentStatus.Cancelled ? "Cancelled" : "Confirmed")).ToListAsync(ct);
+            .Select(a => new AgendaAppointment(a.Id, a.PatientId, a.StartsAt, a.Status.ToString(),
+                a.Status == AppointmentStatus.Confirmed && a.EndsAt <= now))
+            .ToListAsync(ct);
+    }
+
+    public async Task<AttendanceResult> RecordAttendanceAsync(Guid professionalId, Guid appointmentId,
+        AppointmentStatus outcome, CancellationToken ct)
+    {
+        if (outcome is not (AppointmentStatus.Completed or AppointmentStatus.NoShow))
+            throw new ArgumentOutOfRangeException(nameof(outcome));
+
+        var own = db.Appointments.Where(a => a.Id == appointmentId && a.ProfessionalId == professionalId);
+        var now = clock.GetUtcNow();
+        var changed = await own.Where(a => a.Status == AppointmentStatus.Confirmed && a.EndsAt <= now)
+            .ExecuteUpdateAsync(update => update.SetProperty(a => a.Status, outcome), ct);
+        if (changed == 1) return AttendanceResult.Saved;
+
+        var status = await own.Select(a => (AppointmentStatus?)a.Status).SingleOrDefaultAsync(ct);
+        if (status == outcome) return AttendanceResult.Saved;
+        return status is null ? AttendanceResult.Missing : AttendanceResult.Unavailable;
     }
 }

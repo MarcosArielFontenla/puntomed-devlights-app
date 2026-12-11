@@ -51,6 +51,20 @@ public sealed partial class BookingApiTests
         return profile;
     }
 
+    private async Task<(Guid Id, string Token)> CreateProfessionalAccountAsync(HttpClient client, IServiceProvider services)
+    {
+        var email = $"professional-{Guid.NewGuid():N}@example.test";
+        var password = Guid.NewGuid().ToString("N");
+        await services.GetRequiredService<IdentityProvisioner>().ProvisionAsync(new IdentityProvisioningOptions
+        {
+            Professional = new DemoAccountOptions { Email = email, Password = password }
+        });
+        var userId = await services.GetRequiredService<IdentityDbContext>().Users
+            .Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var profile = await CreateProfileAsync(services, userId);
+        return (profile.Id, await LoginAsync(client, email, password));
+    }
+
     private static async Task<HttpResponseMessage> SendAsync(HttpClient client, HttpMethod method, string url, string? token)
     {
         using var request = new HttpRequestMessage(method, url);

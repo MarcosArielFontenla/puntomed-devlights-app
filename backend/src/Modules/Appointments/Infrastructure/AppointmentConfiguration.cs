@@ -11,7 +11,7 @@ internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appoin
         builder.ToTable("appointments", table =>
         {
             table.HasCheckConstraint("CK_appointments_time_range", """ "StartsAt" < "EndsAt" """);
-            table.HasCheckConstraint("CK_appointments_status", """ "Status" IN (1, 2) """);
+            table.HasCheckConstraint("CK_appointments_status", """ "Status" IN (1, 2, 3, 4) """);
         });
 
         builder.HasKey(a => a.Id);
