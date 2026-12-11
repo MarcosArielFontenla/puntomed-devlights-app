@@ -1,10 +1,10 @@
 import { useSearchParams } from 'react-router'
 import { readFilters, type SearchFilterValues } from './searchFilters'
 
-export type FilterKey = 'q' | 'loc' | 'esp' | 'guardia'
+export type FilterKey = 'q' | 'loc' | 'esp' | 'cob' | 'guardia'
 
 /**
- * Mantiene los filtros en la URL (?q=...&loc=...&esp=...&guardia=1). Así la búsqueda se puede compartir,
+ * Mantiene los filtros en la URL (?q=...&loc=...&esp=...&cob=...&guardia=1). Así la búsqueda se puede compartir,
  * el botón "atrás" funciona y los enlaces del inicio y de las fichas llegan con filtros aplicados.
  * Lo comparten la búsqueda de profesionales y la de centros: al pasar de una a otra se conservan.
  */

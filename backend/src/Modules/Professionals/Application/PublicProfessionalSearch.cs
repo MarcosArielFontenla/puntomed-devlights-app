@@ -6,7 +6,7 @@ using PuntoMed.Modules.Professionals.Infrastructure;
 namespace PuntoMed.Modules.Professionals.Application;
 
 public sealed record ProfessionalSearchResult(Guid Id, string Name, bool AcceptsPrivateCare,
-    CatalogItem Specialty, EstablishmentDetails Establishment);
+    CatalogItem Specialty, EstablishmentDetails Establishment, IReadOnlyList<CatalogItem> Coverages);
 
 public sealed class PublicProfessionalSearch(ProfessionalsDbContext db, IDirectorySearchLookup directory)
 {
@@ -20,19 +20,43 @@ public sealed class PublicProfessionalSearch(ProfessionalsDbContext db, IDirecto
             .Select(p => p.EstablishmentId).Distinct().ToListAsync(ct);
     }
 
-    public async Task<IReadOnlyList<ProfessionalSearchResult>> SearchAsync(Guid? localityId, Guid? specialtyId, CancellationToken ct)
+    public async Task<IReadOnlyList<ProfessionalSearchResult>> SearchAsync(
+        Guid? localityId, Guid? specialtyId, Guid? coverageId = null, CancellationToken ct = default)
     {
+        if (coverageId.HasValue && !await directory.IsCoverageActiveAsync(coverageId.Value, ct))
+        {
+            return [];
+        }
+
         var query = VisibleProfiles;
         if (specialtyId.HasValue) query = query.Where(p => p.SpecialtyId == specialtyId.Value);
+        if (coverageId.HasValue) query = query.Where(p => p.Coverages.Any(c => c.CoverageId == coverageId.Value));
         var profiles = await query.OrderBy(p => p.Name).ThenBy(p => p.Id)
-            .Select(p => new { p.Id, p.Name, p.AcceptsPrivateCare, p.EstablishmentId, p.SpecialtyId }).ToListAsync(ct);
+            .Select(p => new
+            {
+                p.Id,
+                p.Name,
+                p.AcceptsPrivateCare,
+                p.EstablishmentId,
+                p.SpecialtyId,
+                CoverageIds = p.Coverages.Select(c => c.CoverageId).ToList()
+            }).ToListAsync(ct);
         var centers = await directory.FindActiveEstablishmentsAsync(
             profiles.Select(p => p.EstablishmentId).Distinct().ToArray(), localityId, ct);
         var specialties = await directory.FindActiveSpecialtiesAsync(
             profiles.Select(p => p.SpecialtyId).Distinct().ToArray(), ct);
+        var activeCoverages = (await directory.FindActiveCoveragesAsync(
+            profiles.SelectMany(p => p.CoverageIds).Distinct().ToArray(), ct))
+            .ToDictionary(c => c.Id);
         return (from p in profiles
                 join center in centers on p.EstablishmentId equals center.Id
                 join specialty in specialties on p.SpecialtyId equals specialty.Id
-                select new ProfessionalSearchResult(p.Id, p.Name, p.AcceptsPrivateCare, specialty, center)).ToList();
+                let coverages = p.CoverageIds
+                    .Distinct()
+                    .Where(activeCoverages.ContainsKey)
+                    .Select(id => activeCoverages[id])
+                    .OrderBy(c => c.Name)
+                    .ToArray()
+                select new ProfessionalSearchResult(p.Id, p.Name, p.AcceptsPrivateCare, specialty, center, coverages)).ToList();
     }
 }

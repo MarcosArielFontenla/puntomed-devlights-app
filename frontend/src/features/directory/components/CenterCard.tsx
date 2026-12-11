@@ -45,18 +45,17 @@ export function CenterCard({ center }: { center: Establishment }) {
             </span>
             <span className="tabular-nums">{center.phone}</span>
           </p>
-
-          {center.hasEmergency24h && <EmergencyBadge />}
         </div>
 
-        <div className="pt-3 border-t border-light-surface-container flex justify-end">
+        <footer className="pt-gutter-md border-t border-light-surface-container flex flex-wrap items-center justify-between gap-gutter-sm">
+          {center.hasEmergency24h && <EmergencyBadge />}
           <Link
             to={`/centros/${center.id}`}
-            className="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change whitespace-nowrap"
+            className="ml-auto inline-flex items-center justify-center px-4 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change whitespace-nowrap"
           >
             Ver centro
           </Link>
-        </div>
+        </footer>
       </div>
     </article>
   )
