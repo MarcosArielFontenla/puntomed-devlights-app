@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using PuntoMed.API.Registration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PuntoMed.API.Authentication;
@@ -12,6 +13,18 @@ namespace PuntoMed.API.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class AdminProfessionalsController(ProfessionalPublicationService service) : ControllerBase
 {
+    [HttpPost]
+    public async Task<IActionResult> Create(CreateProfessionalRequest request,
+        [FromServices] AdminProfessionalCreation creation, CancellationToken ct)
+    {
+        var result = await creation.CreateAsync(request, ct);
+        if (result.Duplicate) return Problem(statusCode: StatusCodes.Status409Conflict,
+            detail: "Ese correo ya tiene una cuenta.");
+        if (result.Profile is not null) return StatusCode(StatusCodes.Status201Created, result.Profile);
+        ModelState.AddModelError(result.Field!, result.Error!);
+        return ValidationProblem(ModelState);
+    }
+
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<AdminProfessionalSummary>>> List(CancellationToken cancellationToken)
         => Ok(await service.ListAsync(cancellationToken));

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using PuntoMed.Modules.Professionals.Domain;
 using PuntoMed.Modules.Directory.Application.Contracts;
 using PuntoMed.Modules.Professionals.Infrastructure;
 
@@ -25,6 +26,24 @@ public sealed class ProfessionalPublicationService(ProfessionalsDbContext db,
         return profiles.Select(p => new AdminProfessionalSummary(p.Id, p.Name, p.IsActive, p.IsPublished,
             new(p.SpecialtyId, names.Specialties.GetValueOrDefault(p.SpecialtyId)),
             new(p.EstablishmentId, names.Establishments.GetValueOrDefault(p.EstablishmentId)))).ToArray();
+    }
+
+    public async Task<AdminProfessionalSummary> AddDraftAsync(Guid userId, string name, string contact,
+        ProfessionalDirectoryData references, bool acceptsPrivateCare, CancellationToken ct)
+    {
+        var profile = new Professional
+        {
+            Id = Guid.NewGuid(), UserId = userId, Name = name, Contact = contact,
+            SpecialtyId = references.Specialty.Id, EstablishmentId = references.Establishment.Id,
+            IsActive = true, IsPublished = false, AcceptsPrivateCare = acceptsPrivateCare
+        };
+        foreach (var coverage in references.Coverages)
+            profile.Coverages.Add(new ProfessionalCoverage(profile.Id, coverage.Id));
+        db.Professionals.Add(profile);
+        await db.SaveChangesAsync(ct);
+        return new(profile.Id, profile.Name, profile.IsActive, profile.IsPublished,
+            new(profile.SpecialtyId, references.Specialty.Name),
+            new(profile.EstablishmentId, references.Establishment.Name));
     }
 
     public async Task<PublicationResult> SetPublishedAsync(Guid id, bool publish, CancellationToken cancellationToken)

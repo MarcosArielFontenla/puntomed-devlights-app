@@ -119,3 +119,51 @@ describe('publicación administrativa', () => {
     expect(request).not.toHaveBeenCalled()
   })
 })
+
+it('permite cancelar, valida las modalidades y recupera un alta duplicada conservando los campos públicos', async () => {
+  const options = [{ id: 'demo', name: 'Demo' }]
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(options)))
+  let finish!: (response: Response) => void
+  let created = false
+  let posts = 0
+  request.mockImplementation(async (_, init) => {
+    if (init?.method !== 'POST') return Response.json(created ? [draft] : [])
+    posts++
+    if (posts === 1) return Response.json({ detail: 'Correo ocupado' }, { status: 409 })
+    return new Promise<Response>(resolve => { finish = resolve })
+  })
+  await render()
+  await act(async () => button('Crear profesional').click())
+  await act(async () => button('Cancelar alta').click())
+  expect(posts).toBe(0)
+  await act(async () => button('Crear profesional').click())
+  const form = container.querySelector('form')!
+  const input = (name: string) => form.elements.namedItem(name) as HTMLInputElement
+  const submit = () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  input('name').value = draft.name
+  input('email').value = 'demo@example.test'
+  input('contact').value = 'Consultorio ficticio'
+  input('specialtyId').value = 'demo'
+  input('establishmentId').value = 'demo'
+  const secret = crypto.randomUUID()
+  input('password').value = secret
+  await act(async () => { submit() })
+  expect(container.textContent).toContain('contraseñas deben coincidir')
+  input('confirmation').value = secret
+  await act(async () => { submit() })
+  expect(container.textContent).toContain('Seleccioná una cobertura')
+  expect(posts).toBe(0)
+  input('acceptsPrivateCare').checked = true
+  await act(async () => { submit() })
+  expect(container.textContent).toContain('Correo ocupado')
+  expect(input('contact').value).toBe('Consultorio ficticio')
+  expect(input('password').value).toBe('')
+  input('password').value = input('confirmation').value = secret
+  await act(async () => { submit(); submit() })
+  expect(posts).toBe(2)
+  created = true
+  await act(async () => finish(Response.json(draft, { status: 201 })))
+  expect(container.querySelector('form')).toBeNull()
+  expect(container.textContent).toContain('se creó sin publicar')
+  expect(container.querySelectorAll('li h3')).toHaveLength(1)
+})

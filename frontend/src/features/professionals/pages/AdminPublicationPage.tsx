@@ -3,9 +3,12 @@ import { usePageTitle } from '../../../lib/usePageTitle'
 import { useSession } from '../../identity/SessionContext'
 import { changePublication, listAdminProfessionals, type AdminProfessional } from '../adminPublication'
 
+import { CreateProfessionalForm } from '../components/CreateProfessionalForm'
+
 export function AdminPublicationPage() {
   usePageTitle('Publicación de profesionales')
   const { session } = useSession()
+  const [creating, setCreating] = useState(false)
   const [profiles, setProfiles] = useState<AdminProfessional[] | null>(null)
   const [selected, setSelected] = useState<AdminProfessional | null>(null)
   const [saving, setSaving] = useState(false)
@@ -54,6 +57,12 @@ export function AdminPublicationPage() {
   return (
     <section aria-labelledby="publication-title" className="space-y-4">
       <h2 id="publication-title" className="font-headline text-title-lg text-light-primary">Publicación de profesionales</h2>
+      {creating ? <CreateProfessionalForm onCancel={() => setCreating(false)} onCreated={profile => {
+        setCreating(false)
+        setNotice(profile.name + ' se creó sin publicar.')
+        refresh()
+      }} /> : <button type="button" className="rounded border px-4 py-2"
+        onClick={() => { setCreating(true); setNotice('') }}>Crear profesional</button>}
       {notice && <p role="status">{notice}</p>}
       {error && <div role="alert" className="space-y-2">
         <p>{error}</p>

@@ -37,3 +37,27 @@ export async function changePublication(session: AuthSession, id: string, isPubl
   }, signal)
   await checkResponse(response)
 }
+
+export interface CreateProfessionalInput {
+  name: string
+  email: string
+  password: string
+  contact: string
+  specialtyId: string
+  establishmentId: string
+  acceptsPrivateCare: boolean
+  coverageIds: string[]
+}
+
+export async function createProfessional(session: AuthSession, input: CreateProfessionalInput, signal: AbortSignal) {
+  const response = await session.authorizedFetch(path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+  }, signal)
+  if (response.status === 400) {
+    const problem = await response.json().catch(() => null)
+    const first = Object.values(problem?.errors ?? {}).flat()[0]
+    throw new Error(typeof first === 'string' ? first : 'Revisá los datos del alta.')
+  }
+  await checkResponse(response)
+  return await response.json() as AdminProfessional
+}
