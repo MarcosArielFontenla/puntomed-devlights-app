@@ -174,7 +174,7 @@ describe('Editar perfil profesional (/mi-perfil)', () => {
     expect(session.current()?.role).toBe('Patient')
   })
 
-  it('carga perfil y catálogos con Bearer token, mantiene name e isPublished en solo lectura y deshabilita otras pestañas', async () => {
+  it('carga perfil y catálogos con Bearer token, mantiene name e isPublished en solo lectura y no duplica pestañas de navegación', async () => {
     mockCatalogsAndProfile()
     await loginAsProfessional()
 
@@ -188,12 +188,9 @@ describe('Editar perfil profesional (/mi-perfil)', () => {
     )
     expect((getMeCall?.[1]?.headers as Headers).get('Authorization')).toBe('Bearer prof-token')
 
-    const disabledTabs = [...container.querySelectorAll('nav[aria-label="Secciones del espacio profesional"] button')]
-    expect(disabledTabs.map((b) => b.querySelector('span:last-child')?.textContent)).toEqual([
-      'Disponibilidad (Horarios)',
-      'Mi Agenda',
-    ])
-    expect(disabledTabs.every((b) => (b as HTMLButtonElement).disabled)).toBe(true)
+    expect(container.querySelector('nav[aria-label="Secciones del espacio profesional"]')).toBeNull()
+    expect(container.textContent).not.toContain('Disponibilidad (Horarios)')
+    expect(container.textContent).not.toContain('Mi Agenda')
   })
 
   it('valida en cliente que haya atención particular o al menos una cobertura antes de enviar PUT', async () => {

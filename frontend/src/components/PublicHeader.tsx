@@ -77,7 +77,11 @@ export function PublicHeader() {
         <div className="flex items-center gap-gutter-sm shrink-0">
           {role ? (
             <div className="hidden lg:flex items-center gap-3 font-label text-label-lg">
-              <Link className="text-light-secondary hover:underline" to={role.destination}>{role.label}</Link>
+              {user.role === 'Patient' ? (
+                <span className="px-2.5 py-1 rounded-full bg-soft-mint text-on-soft-mint">{role.label}</span>
+              ) : (
+                <Link className="text-light-secondary hover:underline" to={role.destination}>{role.label}</Link>
+              )}
               <button type="button" onClick={() => logout(homeLink.current)} className="px-3 py-2 rounded border border-light-outline-variant text-light-primary hover:bg-soft-blue cursor-pointer">
                 Cerrar sesión
               </button>
@@ -134,7 +138,11 @@ export function PublicHeader() {
           ))}
           {role ? (
             <>
-              <Link to={role.destination} onClick={closeMenu} className="px-3 py-2.5 rounded font-label text-label-lg text-light-secondary hover:bg-soft-blue">{role.label}</Link>
+              {user.role === 'Patient' ? (
+                <span className="px-3 py-2.5 rounded font-label text-label-lg text-on-soft-mint bg-soft-mint self-start">{role.label}</span>
+              ) : (
+                <Link to={role.destination} onClick={closeMenu} className="px-3 py-2.5 rounded font-label text-label-lg text-light-secondary hover:bg-soft-blue">{role.label}</Link>
+              )}
               <button type="button" onClick={() => logout(menuToggle.current)} className="px-3 py-2.5 rounded text-left font-label text-label-lg text-light-on-surface hover:bg-soft-blue">
                 Cerrar sesión
               </button>

@@ -14,14 +14,23 @@ export function readTotals(data: unknown): AgendaTotalsData | null {
 
 /** Presentacional: muestra ambos totales (un día vacío muestra ceros). */
 export function TotalsView({ totals }: { totals: AgendaTotalsData }) {
-  const box = 'rounded border border-light-outline-variant bg-light-surface-container-lowest px-4 py-2'
   return (
-    <div aria-label="Totales del día" className="flex flex-wrap gap-3">
-      <p className={box}>
-        Confirmados: <strong className="tabular-nums text-light-primary">{totals.confirmed}</strong>
+    <div aria-label="Totales del día" className="flex flex-wrap items-center gap-gutter-sm">
+      <p className="inline-flex items-center gap-1.5 rounded-full bg-success-container px-3.5 py-1.5 font-label text-label-md text-on-success-container">
+        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+          check_circle
+        </span>
+        <span>
+          Confirmados: <strong className="tabular-nums font-semibold">{totals.confirmed}</strong>
+        </span>
       </p>
-      <p className={box}>
-        Cancelados: <strong className="tabular-nums text-light-primary">{totals.cancelled}</strong>
+      <p className="inline-flex items-center gap-1.5 rounded-full bg-light-error-container px-3.5 py-1.5 font-label text-label-md text-light-on-error-container">
+        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+          cancel
+        </span>
+        <span>
+          Cancelados: <strong className="tabular-nums font-semibold">{totals.cancelled}</strong>
+        </span>
       </p>
     </div>
   )
@@ -53,7 +62,7 @@ export function AgendaTotals({ session, day }: { session: AuthSession; day: stri
     return () => controller.abort()
   }, [session, day])
 
-  if (failed) return <p role="alert">No pudimos cargar los totales.</p>
-  if (!totals) return <p role="status">Cargando totales…</p>
+  if (failed) return <p role="alert" className="font-body text-body-sm text-light-error">No pudimos cargar los totales.</p>
+  if (!totals) return <p role="status" className="font-body text-body-sm text-light-on-surface-variant">Cargando totales…</p>
   return <TotalsView totals={totals} />
 }

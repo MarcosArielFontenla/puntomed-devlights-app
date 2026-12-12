@@ -200,44 +200,6 @@ export function EditProfessionalProfilePage() {
         </div>
       </section>
 
-      {/* Navegación secundaria del espacio profesional */}
-      <nav
-        aria-label="Secciones del espacio profesional"
-        className="border-b border-light-outline-variant flex items-center gap-gutter-md overflow-x-auto"
-      >
-        <span
-          aria-current="page"
-          className="inline-flex items-center gap-2 py-3 px-1 font-label text-label-lg border-b-2 border-light-secondary text-light-primary whitespace-nowrap shrink-0"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            badge
-          </span>
-          <span>Mi Perfil</span>
-        </span>
-        <button
-          type="button"
-          disabled
-          title="La configuración de horarios estará disponible próximamente"
-          className="inline-flex items-center gap-2 py-3 px-1 font-label text-label-lg border-b-2 border-transparent text-light-on-surface-variant opacity-50 cursor-not-allowed whitespace-nowrap shrink-0"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            schedule
-          </span>
-          <span>Disponibilidad (Horarios)</span>
-        </button>
-        <button
-          type="button"
-          disabled
-          title="La agenda de turnos estará disponible próximamente"
-          className="inline-flex items-center gap-2 py-3 px-1 font-label text-label-lg border-b-2 border-transparent text-light-on-surface-variant opacity-50 cursor-not-allowed whitespace-nowrap shrink-0"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            calendar_month
-          </span>
-          <span>Mi Agenda</span>
-        </button>
-      </nav>
-
       <ProfessionalProfileEditor
         profile={profile}
         specialties={specialties}

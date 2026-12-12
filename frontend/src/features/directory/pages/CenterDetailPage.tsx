@@ -122,7 +122,7 @@ function CenterDetail({ id }: { id: string }) {
                 </div>
               </section>
 
-              <section className="flex flex-col gap-gutter-sm">
+              <section className="flex flex-col gap-gutter-md">
                 <h2 className="font-headline text-headline-md text-light-primary">
                   Profesionales que atienden en este centro
                 </h2>
@@ -139,15 +139,85 @@ function CenterProfessionals({ establishmentId }: { establishmentId: string }) {
   const fetcher = useCallback((signal: AbortSignal) =>
     searchProfessionals({ establishmentId }, signal), [establishmentId])
   const { state, retry } = useApiData(fetcher)
-  return <AsyncContent state={state} onRetry={retry} isEmpty={items => items.length === 0}
-    emptyMessage="Este centro todavía no tiene profesionales publicados">
-    {items => <ul className="grid gap-gutter-md md:grid-cols-2">
-      {items.map(profile => <li key={profile.id} className="rounded-lg border p-gutter-md">
-        <h3 className="font-headline text-title-md">{profile.name}</h3>
-        <p>{profile.specialty.name}</p>
-        <p>{[...profile.coverages.map(c => c.name), ...(profile.acceptsPrivateCare ? ['Atención particular'] : [])].join(' · ')}</p>
-        <Link className="text-light-secondary underline" to={`/profesionales/${profile.id}`}>Ver perfil</Link>
-      </li>)}
-    </ul>}
-  </AsyncContent>
+  return (
+    <AsyncContent state={state} onRetry={retry} isEmpty={() => false} emptyMessage="">
+      {items => {
+        if (items.length === 0) {
+          return (
+            <div className="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant p-gutter-xl text-center flex flex-col items-center gap-gutter-sm shadow-sm">
+              <span className="material-symbols-outlined text-[36px] text-light-on-surface-variant" aria-hidden="true">
+                person_off
+              </span>
+              <p className="font-headline text-title-lg text-light-primary">
+                Este centro todavía no tiene profesionales publicados
+              </p>
+              <p className="font-body text-body-md text-light-on-surface-variant">
+                Podés explorar otros centros o buscar profesionales directamente en el directorio.
+              </p>
+            </div>
+          )
+        }
+
+        return (
+          <ul className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
+            {items.map(profile => {
+              const coverages = profile.coverages ?? []
+              return (
+                <li
+                  key={profile.id}
+                  className="h-full bg-light-surface-container-lowest rounded-lg border border-light-outline-variant p-gutter-lg shadow-sm flex flex-col gap-gutter-md"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-gutter-md">
+                    <div className="flex items-center gap-gutter-md min-w-0 flex-1">
+                      <div className="w-12 h-12 rounded-full border border-light-outline-variant bg-soft-blue text-light-primary flex items-center justify-center shrink-0">
+                        <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+                          person
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="font-headline text-title-lg text-light-primary truncate">
+                          {profile.name}
+                        </h3>
+                        <p className="font-body text-body-sm text-light-secondary font-semibold">
+                          {profile.specialty.name}
+                        </p>
+                      </div>
+                    </div>
+
+                    <Link
+                      to={`/profesionales/${profile.id}`}
+                      className="inline-flex items-center justify-center px-4 py-2 rounded border border-light-outline-variant text-light-primary font-label text-label-lg hover:bg-soft-blue transition-colors duration-state-change whitespace-nowrap shrink-0"
+                    >
+                      Ver perfil
+                    </Link>
+                  </div>
+
+                  {(coverages.length > 0 || profile.acceptsPrivateCare) && (
+                    <div className="pt-gutter-md border-t border-light-surface-container flex flex-wrap items-center gap-1.5">
+                      <span className="font-label text-label-md text-light-on-surface-variant mr-0.5">
+                        Coberturas:
+                      </span>
+                      {coverages.map(coverage => (
+                        <span
+                          key={coverage.id}
+                          className="px-2.5 py-0.5 rounded-full font-label text-label-md bg-soft-blue text-on-soft-blue"
+                        >
+                          {coverage.name}
+                        </span>
+                      ))}
+                      {profile.acceptsPrivateCare && (
+                        <span className="px-2.5 py-0.5 rounded-full font-label text-label-md bg-soft-mint text-on-soft-mint">
+                          Atención particular
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )
+      }}
+    </AsyncContent>
+  )
 }
