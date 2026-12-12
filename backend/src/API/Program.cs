@@ -60,6 +60,7 @@ var connectionString = PostgresConnection.Resolve(builder.Configuration);
 builder.Services.AddIdentityModule(connectionString);
 builder.Services.AddDirectoryModule(connectionString);
 builder.Services.AddProfessionalsModule(connectionString);
+builder.Services.AddScoped<AdminProfessionalCreation>();
 builder.Services.AddScoped<IEstablishmentSpecialtyLookup, EstablishmentSpecialtyLookup>();
 builder.Services.AddSchedulingModule(connectionString);
 builder.Services.AddScoped<IScheduleProfessionalLookup, ScheduleProfessionalLookup>();

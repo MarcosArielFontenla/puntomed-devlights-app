@@ -269,6 +269,10 @@ dotnet ef database update --context DirectoryDbContext --project src/Modules/Dir
 
 Antes de aplicar, verificá que el entorno apunta a `puntomed_dev`. Una variable `ConnectionStrings__DefaultConnection` de la terminal tiene precedencia sobre user-secrets. Cada integrante aplica las migraciones en su base local. El TL coordina la aplicación explícita en demo después de revisar el PR.
 
+### Alta de profesionales
+
+Desde **Admin → Profesionales → Crear profesional**, ingresá los datos de acceso y un contacto público independiente. Elegí especialidad, centro y modalidades de atención. El alta crea un perfil activo en borrador. La persona puede ingresar a Mi perfil y configurar horarios. Admin puede publicarlo desde el listado. El aprovisionamiento inicial sigue preparando los roles y las cuentas de arranque.
+
 ### Aprovisionamiento local de Identity
 
 Desde `backend/`, verificá la conexión local antes de aplicar `InitialIdentity`. Si configuraste `ConnectionStrings__DefaultConnection` en la terminal, ese valor tiene precedencia sobre User Secrets.
