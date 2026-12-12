@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CenterDetailPage } from './pages/CenterDetailPage'
 import { DirectorySearchPage } from './pages/DirectorySearchPage'
 import type { Establishment } from './types'
 
@@ -262,4 +263,26 @@ describe('DirectorySearchPage — filtro por cobertura', () => {
     expect(cards[3].textContent).not.toContain('Coberturas:')
     expect(cards[3].textContent).not.toContain('Particular')
   })
+})
+
+it('abre el perfil del centro y descarta resultados al navegar a otro centro', async () => {
+  const centerA = localityId
+  const centerB = specialtyId
+  let finish!: (response: Response) => void
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    const url = new URL(String(input), 'http://localhost')
+    if (url.pathname.includes('/directory/')) return Response.json(santaLucia)
+    if (url.searchParams.get('establishmentId') === centerA) return Response.json([sofia])
+    if (url.searchParams.get('establishmentId') === centerB) return new Promise<Response>(resolve => { finish = resolve })
+    throw new Error('Consulta sin centro')
+  }))
+  await act(async () => root.render(<MemoryRouter initialEntries={['/centros/' + centerA]}>
+    <Link to={'/centros/' + centerB}>Otro centro</Link>
+    <Routes><Route path="/centros/:id" element={<CenterDetailPage />} /></Routes>
+  </MemoryRouter>))
+  expect(container.querySelector(`a[href="/profesionales/${sofia.id}"]`)?.textContent).toBe('Ver perfil')
+  await act(async () => container.querySelector('a')!.click())
+  expect(container.textContent).not.toContain(sofia.name)
+  await act(async () => finish(Response.json([])))
+  expect(container.textContent).toContain('Este centro todavía no tiene profesionales publicados')
 })

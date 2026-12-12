@@ -16,9 +16,18 @@ public sealed class ProfessionalsController(
 {
     [HttpGet("search")]
     [AllowAnonymous]
-    public Task<IReadOnlyList<ProfessionalSearchResult>> Search([FromServices] PublicProfessionalSearch search,
-        [FromQuery] Guid? localityId, [FromQuery] Guid? specialtyId, [FromQuery] Guid? coverageId, CancellationToken ct) =>
-        search.SearchAsync(localityId, specialtyId, coverageId, ct);
+    public async Task<ActionResult<IReadOnlyList<ProfessionalSearchResult>>> Search([FromServices] PublicProfessionalSearch search,
+        [FromQuery] Guid? localityId, [FromQuery] Guid? specialtyId, [FromQuery] Guid? coverageId,
+        [FromQuery] Guid? establishmentId, CancellationToken ct)
+    {
+        if (Request.Query.TryGetValue(nameof(establishmentId), out var values) &&
+            (values.Count != 1 || establishmentId is null))
+        {
+            ModelState.AddModelError(nameof(establishmentId), "Ingresá un único ID de establecimiento válido.");
+            return ValidationProblem(ModelState);
+        }
+        return Ok(await search.SearchAsync(localityId, specialtyId, coverageId, ct, establishmentId));
+    }
 
     [HttpGet("{id:guid}")]
     [AllowAnonymous]

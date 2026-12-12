@@ -21,6 +21,7 @@ export interface SearchFilterValues {
 
 /** Filtros que sí viajan al backend. Vacío o ausente = sin filtro. */
 export interface ServerFilters {
+  establishmentId?: string
   localityId?: string
   specialtyId?: string
   coverageId?: string
@@ -60,6 +61,7 @@ export function resolveSpecialty(specialties: CatalogItem[], name: string): Spec
 /** Arma el query string solo con los filtros informados: "" o "?localityId=...&specialtyId=...&coverageId=...&emergency24h=true". */
 export function buildSearchQuery(filters: ServerFilters): string {
   const params = new URLSearchParams()
+  if (filters.establishmentId) params.set('establishmentId', filters.establishmentId)
   if (filters.localityId) params.set('localityId', filters.localityId)
   if (filters.specialtyId) params.set('specialtyId', filters.specialtyId)
   if (filters.coverageId) params.set('coverageId', filters.coverageId)

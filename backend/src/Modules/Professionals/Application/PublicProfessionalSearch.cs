@@ -21,7 +21,7 @@ public sealed class PublicProfessionalSearch(ProfessionalsDbContext db, IDirecto
     }
 
     public async Task<IReadOnlyList<ProfessionalSearchResult>> SearchAsync(
-        Guid? localityId, Guid? specialtyId, Guid? coverageId = null, CancellationToken ct = default)
+        Guid? localityId, Guid? specialtyId, Guid? coverageId = null, CancellationToken ct = default, Guid? establishmentId = null)
     {
         if (coverageId.HasValue && !await directory.IsCoverageActiveAsync(coverageId.Value, ct))
         {
@@ -29,6 +29,7 @@ public sealed class PublicProfessionalSearch(ProfessionalsDbContext db, IDirecto
         }
 
         var query = VisibleProfiles;
+        if (establishmentId.HasValue) query = query.Where(p => p.EstablishmentId == establishmentId.Value);
         if (specialtyId.HasValue) query = query.Where(p => p.SpecialtyId == specialtyId.Value);
         if (coverageId.HasValue) query = query.Where(p => p.Coverages.Any(c => c.CoverageId == coverageId.Value));
         var profiles = await query.OrderBy(p => p.Name).ThenBy(p => p.Id)
