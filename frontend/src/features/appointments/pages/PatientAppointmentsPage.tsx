@@ -20,7 +20,7 @@ const statusBadgeStyles: Record<AppointmentStatus, string> = {
 export function PatientAppointmentsPage() {
   const { session, user } = useSession()
   return (
-    <main className="flex-1 w-full mx-auto max-w-5xl px-page-margin py-gutter-xl">
+    <main className="flex-1 w-full mx-auto max-w-[1280px] px-page-margin py-gutter-xl">
       {!user ? (
         <section className="flex flex-col gap-gutter-lg">
           <h1 className="font-headline text-headline-lg text-light-primary">Mis turnos</h1>
