@@ -1,19 +1,65 @@
 import { apiUrl } from '../../lib/api'
 import { getCurrentUser, IdentityError, login, type Credentials, type CurrentUser } from './api'
+import { readGrant, writeGrant, type SessionGrant } from './sessionStorage'
 
 export function createSession() {
-  let active: { token: string; expiresAt: number; user: CurrentUser } | null = null
+  let active: (SessionGrant & { user: CurrentUser }) | null = null
+  let restoration: 'idle' | 'pending' | 'unavailable' = readGrant() ? 'pending' : 'idle'
   let lifetime = new AbortController()
   let expiry: ReturnType<typeof setTimeout> | undefined
   const listeners = new Set<() => void>()
   const publish = () => listeners.forEach((listener) => listener())
 
-  function logout() {
+  function stop() {
     lifetime.abort()
     lifetime = new AbortController()
     clearTimeout(expiry)
     active = null
+  }
+
+  function logout() {
+    stop()
+    writeGrant(null)
+    restoration = 'idle'
     publish()
+  }
+
+  function activate(grant: SessionGrant, user: CurrentUser) {
+    active = { ...grant, user }
+    restoration = 'idle'
+    publish()
+  }
+
+  async function restore() {
+    const grant = readGrant()
+    if (active) return
+    if (!grant || grant.expiresAt <= Date.now()) {
+      logout()
+      return
+    }
+
+    stop()
+    const signal = lifetime.signal
+    restoration = 'pending'
+    expiry = setTimeout(logout, grant.expiresAt - Date.now())
+    publish()
+    try {
+      const user = await getCurrentUser(grant.token, signal)
+      if (signal.aborted) return
+      if (grant.expiresAt <= Date.now()) {
+        logout()
+        return
+      }
+      activate(grant, user)
+    } catch (error) {
+      if (signal.aborted) return
+      if (error instanceof IdentityError && error.status === 401) {
+        logout()
+        return
+      }
+      restoration = 'unavailable'
+      publish()
+    }
   }
 
   return {
@@ -22,6 +68,9 @@ export function createSession() {
       return () => { listeners.delete(listener) }
     },
     current: () => active?.user ?? null,
+    restoration: () => restoration,
+    restore,
+    stop,
     logout,
     async signIn(credentials: Credentials, pageSignal: AbortSignal) {
       logout()
@@ -32,9 +81,9 @@ export function createSession() {
       signal.throwIfAborted()
       const remaining = grant.expiresAt - Date.now()
       if (remaining <= 0) throw new IdentityError('Tu sesión terminó. Volvé a ingresar.', 401)
-      active = { ...grant, user }
+      writeGrant(grant)
       expiry = setTimeout(logout, remaining)
-      publish()
+      activate(grant, user)
       return user
     },
     async verify() {
@@ -51,7 +100,7 @@ export function createSession() {
         publish()
         return user
       } catch (error) {
-        if (!signal.aborted && error instanceof IdentityError && error.status === 401 && active === session) logout()
+        if (!signal.aborted && error instanceof IdentityError && error.status === 401) logout()
         throw error
       }
     },
@@ -86,13 +135,13 @@ export function createSession() {
       }
 
       sessionSignal.throwIfAborted()
-      pageSignal?.throwIfAborted()
       if (response.status === 401) {
         logout()
       }
+      pageSignal?.throwIfAborted()
       return response
     },
   }
 }
 
-export type AuthSession = ReturnType<typeof createSession>
+export type AuthSession = Omit<ReturnType<typeof createSession>, 'restore' | 'restoration' | 'stop'>

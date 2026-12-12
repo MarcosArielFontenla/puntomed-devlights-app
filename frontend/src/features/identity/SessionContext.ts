@@ -1,7 +1,8 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
-import type { createSession } from './session'
+import type { AuthSession, createSession } from './session'
 
-export const SessionContext = createContext<ReturnType<typeof createSession> | null>(null)
+export const SessionContext = createContext<AuthSession | null>(null)
+export const SessionRestorationContext = createContext<ReturnType<typeof createSession> | null>(null)
 
 export function useSession() {
   const session = useContext(SessionContext)

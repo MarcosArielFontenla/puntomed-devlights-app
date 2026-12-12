@@ -360,7 +360,11 @@ El inicio de sesión admite diez solicitudes por minuto por IP, con un contador 
 
 El formulario de `/registro` crea una cuenta de paciente y redirige a `/ingresar`. El inicio de sesión consulta `/api/auth/me` y navega a `/centros` para Patient, `/mi-perfil` para Professional o `/admin` para Admin. Si el paciente arrancó una reserva, el registro y el login conservan la selección y verifican la disponibilidad al volver.
 
-La sesión se conserva en memoria durante la navegación. Al recargar, cerrar sesión, vencer el token o recibir un `401` de una solicitud autenticada, hay que volver a ingresar. El cliente conserva la sesión ante un `403` y devuelve un error de permisos a la pantalla que hizo la consulta. El directorio público funciona sin el token. Ante un `429`, el formulario respeta `Retry-After` cuando el navegador puede leerlo y espera un minuto cuando falta o CORS lo oculta.
+React mantiene la sesión activa en memoria y guarda únicamente el JWT y su vencimiento original en `sessionStorage`. Al recargar la pestaña, incluso con F5 o Ctrl+F5, comprueba el vencimiento y verifica la cuenta y el rol mediante `GET /api/auth/me`. Las pantallas protegidas esperan esa verificación. Si la sesión sigue vigente y el rol tiene acceso, se conserva la ruta actual. Cada recarga usa el mismo vencimiento de 15 minutos desde la emisión. Si falla la conexión, podés reintentar la verificación desde la pantalla protegida.
+
+Al cerrar sesión, vencer el JWT o recibir un `401` de una solicitud autenticada, el cliente limpia la sesión y hay que volver a ingresar. Ante un `403`, la conserva y devuelve el error de permisos a la pantalla que hizo la consulta. Si el navegador bloquea el almacenamiento, el inicio de sesión funciona en memoria y se pierde al recargar. La persistencia está acotada a la sesión de la pestaña y su duración depende del navegador. JavaScript puede leer `sessionStorage`, lo que aumenta la exposición del JWT ante XSS en comparación con guardarlo solo en memoria. La API sigue verificando la identidad y los permisos.
+
+El directorio público funciona sin el token. Ante un `429`, el formulario respeta `Retry-After` cuando el navegador puede leerlo y espera un minuto cuando falta o CORS lo oculta.
 
 ## Cómo trabajamos
 

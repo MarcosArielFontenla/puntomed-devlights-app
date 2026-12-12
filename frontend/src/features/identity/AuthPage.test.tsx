@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act } from 'react'
+import { StrictMode, act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -22,6 +22,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   await act(async () => root.unmount())
+  sessionStorage.clear()
   container.remove()
   vi.unstubAllGlobals()
   vi.useRealTimers()
@@ -53,6 +54,51 @@ function LocationProbe() {
 }
 
 describe('Identity forms and navigation', () => {
+  it('keeps a protected URL and waits for the current role under Strict Mode', async () => {
+    const path = '/admin/catalogos?demo=1'
+    const requests: Array<(response: Response) => void> = []
+    sessionStorage.setItem('puntomed.identity.session', JSON.stringify({
+      token: 'fictional.header.signature', expiresAt: Date.now() + 15000, role: 'Patient',
+    }))
+    fetchApi.mockImplementation((url: string) => url.endsWith('/api/auth/me')
+      ? new Promise<Response>((resolve) => requests.push(resolve))
+      : Promise.resolve(Response.json([])))
+
+    await act(async () => {
+      root.render(<StrictMode><MemoryRouter initialEntries={[path]}><App /><LocationProbe /></MemoryRouter></StrictMode>)
+    })
+    expect(container.querySelector('output')?.textContent).toBe(path)
+    expect(container.textContent).toContain('Verificando tu sesión')
+    expect(container.querySelector('main h1')).toBeNull()
+    expect(requests).toHaveLength(2)
+
+    await act(async () => {
+      requests[0](Response.json({ userId: 'old', role: 'Patient', patientId: 'patient' }))
+      requests[1](Response.json({ userId: 'current', role: 'Admin', patientId: null }))
+    })
+    expect(container.querySelector('output')?.textContent).toBe(path)
+    expect(container.querySelector('main h1')?.textContent).toBe('Administración')
+  })
+
+  it('allows logout while a protected route is waiting for /me', async () => {
+    const key = 'puntomed.identity.session'
+    sessionStorage.setItem(key, JSON.stringify({
+      token: 'fictional.header.signature', expiresAt: Date.now() + 15000,
+    }))
+    let respond!: (response: Response) => void
+    fetchApi.mockImplementationOnce(() => new Promise<Response>((resolve) => { respond = resolve }))
+
+    await render('/admin/catalogos')
+    const logout = [...container.querySelectorAll('button')]
+      .find((button) => button.textContent === 'Cerrar sesión')
+    expect(logout).toBeDefined()
+    await act(async () => logout?.click())
+    await act(async () => respond(Response.json({ userId: 'admin', role: 'Admin', patientId: null })))
+    expect(sessionStorage.getItem(key)).toBeNull()
+    expect(container.querySelector('input[name=email]')).not.toBeNull()
+    expect(container.querySelector('main h1')?.textContent).not.toBe('Administración')
+  })
+
   it('labels registration inputs and associates validation errors', async () => {
     await render('/registro')
     expect(container.querySelector('h1')?.textContent).toBe('Crear cuenta de paciente')
