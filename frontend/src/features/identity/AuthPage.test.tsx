@@ -210,13 +210,12 @@ describe('Identity forms and navigation', () => {
   })
 
   it.each([
-    ['Patient', 'Paciente', '/centros'],
     ['Professional', 'Mi espacio', '/mi-perfil'],
     ['Admin', 'Administración', '/admin'],
   ])('uses the %s destination and exposes logout in desktop and mobile navigation', async (role, label, destination) => {
     fetchApi.mockResolvedValueOnce(Response.json({
       tokenType: 'Bearer', accessToken: 'fictional-token', expiresAtUtc: new Date(Date.now() + 60000).toISOString(),
-    })).mockResolvedValueOnce(Response.json({ userId: 'user', role, patientId: role === 'Patient' ? 'patient' : null }))
+    })).mockResolvedValueOnce(Response.json({ userId: 'user', role, patientId: null }))
       .mockImplementation(async (url: string) => Response.json(url.endsWith('/health') ? { status: 'ok' } : []))
     await render('/ingresar')
     input('email', 'ana@example.test')
@@ -236,6 +235,53 @@ describe('Identity forms and navigation', () => {
     expect(document.activeElement).toBe(toggle)
     expect(container.querySelector('a[href="/ingresar"]')).not.toBeNull()
     expect(container.querySelector('nav[aria-label="Navegación móvil"]')).toBeNull()
+  })
+
+  it('muestra Paciente como badge informativo sin enlace ni redirección en escritorio y móvil', async () => {
+    sessionStorage.setItem('puntomed.identity.session', JSON.stringify({
+      token: 'fictional.header.signature', expiresAt: Date.now() + 60000, role: 'Patient',
+    }))
+    fetchApi.mockImplementation(async (url: string) => {
+      if (url.endsWith('/api/auth/me')) {
+        return Response.json({ userId: 'user', role: 'Patient', patientId: 'patient' })
+      }
+      return Response.json([])
+    })
+
+    await act(async () => {
+      root.render(<MemoryRouter initialEntries={['/mis-turnos']}><App /><LocationProbe /></MemoryRouter>)
+    })
+
+    expect(container.querySelector('output')?.textContent).toBe('/mis-turnos')
+    expect(container.querySelector('main')?.className).toContain('flex-1')
+
+    const desktopLinks = [...container.querySelectorAll('header a')]
+    expect(desktopLinks.find((link) => link.textContent === 'Paciente')).toBeUndefined()
+
+    const desktopBadge = [...container.querySelectorAll<HTMLSpanElement>('header span')].find((el) => el.textContent === 'Paciente')
+    expect(desktopBadge).toBeDefined()
+    expect(desktopBadge?.getAttribute('href')).toBeNull()
+
+    await act(async () => { desktopBadge!.click() })
+    expect(container.querySelector('output')?.textContent).toBe('/mis-turnos')
+
+    const toggle = container.querySelector<HTMLButtonElement>('button[aria-label="Abrir menú"]')!
+    await act(async () => toggle.click())
+    const menu = container.querySelector('nav[aria-label="Navegación móvil"]')!
+    expect([...menu.querySelectorAll('a')].find((link) => link.textContent === 'Paciente')).toBeUndefined()
+
+    const mobileBadge = [...menu.querySelectorAll<HTMLSpanElement>('span')].find((el) => el.textContent === 'Paciente')
+    expect(mobileBadge).toBeDefined()
+    expect(mobileBadge?.getAttribute('href')).toBeNull()
+    await act(async () => { mobileBadge!.click() })
+    expect(container.querySelector('output')?.textContent).toBe('/mis-turnos')
+
+    const mobileLogout = [...menu.querySelectorAll('button')].find((button) => button.textContent?.includes('Cerrar sesión'))
+    expect(mobileLogout).toBeDefined()
+    mobileLogout!.focus()
+    await act(async () => mobileLogout!.click())
+    expect(document.activeElement).toBe(toggle)
+    expect(container.querySelector('a[href="/ingresar"]')).not.toBeNull()
   })
 
   it('redirecciona al returnTo interno tras ingresar como Paciente', async () => {
@@ -290,11 +336,14 @@ describe('Identity forms and navigation', () => {
       .mockResolvedValueOnce(Response.json({ userId: 'u1', role: 'Patient', patientId: 'p1' }))
       .mockImplementation(async (url: string) => Response.json(url.endsWith('/health') ? { status: 'ok' } : []))
 
-    await render('/ingresar?returnTo=//evil.example')
+    await act(async () => {
+      root.render(<MemoryRouter initialEntries={['/ingresar?returnTo=//evil.example']}><App /><LocationProbe /></MemoryRouter>)
+    })
     input('email', 'paciente@example.test')
     input('password', 'contraseña')
     await submit()
-    const desktop = [...container.querySelectorAll('header a')].find((link) => link.textContent === 'Paciente')
-    expect(desktop?.getAttribute('href')).toBe('/centros')
+    expect(container.querySelector('output')?.textContent).toBe('/centros')
+    const desktopLink = [...container.querySelectorAll('header a')].find((link) => link.textContent === 'Paciente')
+    expect(desktopLink).toBeUndefined()
   })
 })

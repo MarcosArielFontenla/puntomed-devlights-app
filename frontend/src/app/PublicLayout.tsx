@@ -20,7 +20,9 @@ export function PublicLayout() {
     <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface font-body">
       <ScrollToTop />
       <PublicHeader />
-      <Outlet />
+      <div className="flex-1 flex flex-col">
+        <Outlet />
+      </div>
       <PublicFooter />
     </div>
   )
