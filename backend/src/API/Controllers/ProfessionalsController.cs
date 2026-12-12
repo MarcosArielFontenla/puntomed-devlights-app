@@ -17,8 +17,9 @@ public sealed class ProfessionalsController(
     [HttpGet("search")]
     [AllowAnonymous]
     public Task<IReadOnlyList<ProfessionalSearchResult>> Search([FromServices] PublicProfessionalSearch search,
-        [FromQuery] Guid? localityId, [FromQuery] Guid? specialtyId, [FromQuery] Guid? coverageId, CancellationToken ct) =>
-        search.SearchAsync(localityId, specialtyId, coverageId, ct);
+        [FromQuery] Guid? localityId, [FromQuery] Guid? specialtyId, [FromQuery] Guid? coverageId,
+        [FromQuery] Guid? establishmentId, CancellationToken ct) =>
+        search.SearchAsync(localityId, specialtyId, coverageId, ct, establishmentId);
 
     [HttpGet("{id:guid}")]
     [AllowAnonymous]

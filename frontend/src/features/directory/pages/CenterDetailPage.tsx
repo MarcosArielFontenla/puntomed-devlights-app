@@ -4,6 +4,7 @@ import { AsyncContent } from '../../../components/AsyncContent'
 import { ImageWithFallback } from '../../../components/ImageWithFallback'
 import { useApiData } from '../../../lib/useApiData'
 import { usePageTitle } from '../../../lib/usePageTitle'
+import { searchProfessionals } from '../../professionals/api'
 import { getEstablishment } from '../api'
 import { EmergencyBadge, EmergencyNotice } from '../components/EmergencyDeclaration'
 import { formatLocation } from '../presentation'
@@ -121,14 +122,11 @@ function CenterDetail({ id }: { id: string }) {
                 </div>
               </section>
 
-              {/* Los profesionales se conectan en la issue del módulo Professionals */}
               <section className="flex flex-col gap-gutter-sm">
                 <h2 className="font-headline text-headline-md text-light-primary">
                   Profesionales que atienden en este centro
                 </h2>
-                <p className="font-body text-body-md text-light-on-surface-variant">
-                  El listado de profesionales estará disponible próximamente.
-                </p>
+                <CenterProfessionals establishmentId={id} />
               </section>
             </>
           )
@@ -136,4 +134,20 @@ function CenterDetail({ id }: { id: string }) {
       </AsyncContent>
     </main>
   )
+}
+function CenterProfessionals({ establishmentId }: { establishmentId: string }) {
+  const fetcher = useCallback((signal: AbortSignal) =>
+    searchProfessionals({ establishmentId }, signal), [establishmentId])
+  const { state, retry } = useApiData(fetcher)
+  return <AsyncContent state={state} onRetry={retry} isEmpty={items => items.length === 0}
+    emptyMessage="Este centro todavía no tiene profesionales publicados">
+    {items => <ul className="grid gap-gutter-md md:grid-cols-2">
+      {items.map(profile => <li key={profile.id} className="rounded-lg border p-gutter-md">
+        <h3 className="font-headline text-title-md">{profile.name}</h3>
+        <p>{profile.specialty.name}</p>
+        <p>{[...profile.coverages.map(c => c.name), ...(profile.acceptsPrivateCare ? ['Atención particular'] : [])].join(' · ')}</p>
+        <Link className="text-light-secondary underline" to={`/profesionales/${profile.id}`}>Ver perfil</Link>
+      </li>)}
+    </ul>}
+  </AsyncContent>
 }

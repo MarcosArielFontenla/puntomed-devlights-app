@@ -57,6 +57,12 @@ public sealed class PublicSearchApiTests(FictionalJwtApiFactory factory) : IClas
         var bySpecialty = $"?specialtyId={cardio.Id}";
         var byLocality = $"?localityId={capital.LocalityId}";
         var both = bySpecialty + $"&localityId={capital.LocalityId}";
+        Assert.Equal([first.Id, third.Id], await People($"?establishmentId={capital.Id}"));
+        Assert.Equal([second.Id], await People($"?establishmentId={goya.Id}"));
+        Assert.Empty(await People($"?establishmentId={hidden.Id}"));
+        Assert.Empty(await People($"?establishmentId={Guid.NewGuid()}"));
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.GetAsync("/api/professionals/search?establishmentId=invalid")).StatusCode);
         Assert.Equal([first.Id, second.Id], await People(bySpecialty));
         Assert.Equal([first.Id, third.Id], await People(byLocality));
         Assert.Equal(first.Id, Assert.Single(await People(both)));
@@ -188,6 +194,12 @@ public sealed class PublicSearchApiTests(FictionalJwtApiFactory factory) : IClas
         var martin = Assert.Single(results, r => r.Name == "Dr. Martín Ejemplo");
 
         Assert.Equal(["IOSCOR", "OSDE", "Swiss Medical"], sofia.Coverages.Select(c => c.Name).ToArray());
+        foreach (var profile in new[] { sofia, martin })
+        {
+            var filtered = await client.GetFromJsonAsync<ProfessionalSearchResult[]>(
+                $"/api/professionals/search?establishmentId={profile.Establishment.Id}&specialtyId={profile.Specialty.Id}&coverageId={profile.Coverages[0].Id}");
+            Assert.Equal(profile.Id, Assert.Single(filtered!).Id);
+        }
         Assert.Equal(["IOSCOR", "PAMI"], martin.Coverages.Select(c => c.Name).ToArray());
     }
 }

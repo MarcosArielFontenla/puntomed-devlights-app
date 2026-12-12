@@ -36,6 +36,8 @@ La API Free puede tardar alrededor de un minuto en arrancar tras un período de 
 | Professional | Con una cuenta demo vinculada, revisá **Mi perfil**, **Mis horarios** y **Mi agenda**. En una fecha con dos turnos propios confirmados que ya terminaron, marcá uno como **Atendido** y otro como **Ausente**. Volvé a ingresar y verificá los estados en la agenda y en **Mis turnos** de ese paciente. |
 | Admin | Con una cuenta aprovisionada, revisá catálogos en `/admin/catalogos` y publicación de perfiles en `/admin/profesionales`. Confirmá el resultado en el directorio público. |
 
+Desde la ficha de un centro, **Ver perfil** abre cada profesional publicado que atiende allí y permite consultar sus horarios.
+
 ### Alcance del MVP
 
 - **P0.** Catálogo público de centros y profesionales con búsqueda por especialidad y localidad, perfiles y disponibilidad. Registro de pacientes e inicio de sesión con tres roles. Edición de perfil y horarios, reserva, cancelación, agenda y administración de catálogos y publicación.
