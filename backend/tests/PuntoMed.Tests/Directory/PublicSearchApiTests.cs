@@ -63,6 +63,10 @@ public sealed class PublicSearchApiTests(FictionalJwtApiFactory factory) : IClas
         Assert.Empty(await People($"?establishmentId={Guid.NewGuid()}"));
         Assert.Equal(HttpStatusCode.BadRequest,
             (await client.GetAsync("/api/professionals/search?establishmentId=invalid")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.GetAsync("/api/professionals/search?establishmentId=")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.GetAsync($"/api/professionals/search?establishmentId={capital.Id}&establishmentId={goya.Id}")).StatusCode);
         Assert.Equal([first.Id, second.Id], await People(bySpecialty));
         Assert.Equal([first.Id, third.Id], await People(byLocality));
         Assert.Equal(first.Id, Assert.Single(await People(both)));
