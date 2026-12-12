@@ -1,12 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePageTitle } from '../../../lib/usePageTitle'
 import { useSession } from '../../identity/SessionContext'
-import { actionClass, CatalogForm } from './CatalogForm'
+import { actionClass, CatalogForm, primaryActionClass } from './CatalogForm'
 import { listCatalogs, writeCatalog, type Catalog, type Catalogs, type Entry } from './api'
 
 const labels: Record<Catalog, string> = {
   specialties: 'Especialidades', localities: 'Localidades', coverages: 'Coberturas', establishments: 'Establecimientos',
 }
+
+const tabClass = (active: boolean) =>
+  'inline-flex items-center justify-center rounded-md border px-3.5 py-2 font-label text-label-lg transition-colors duration-state-change cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ' +
+  (active
+    ? 'border-light-primary bg-soft-blue text-on-soft-blue shadow-xs'
+    : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-soft-blue hover:text-light-primary')
+
+const statusBadgeClass = (active: boolean) =>
+  'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-label text-label-md ' +
+  (active
+    ? 'bg-success-container text-on-success-container'
+    : 'bg-light-error-container text-light-on-error-container')
 
 export function AdminCatalogPage() {
   usePageTitle('Catálogos y establecimientos')
@@ -68,29 +80,52 @@ export function AdminCatalogPage() {
     <section className="space-y-gutter-md">
       <div className="flex flex-wrap gap-2" aria-label="Catálogos">
         {(Object.keys(labels) as Catalog[]).map(key => <button type="button" key={key} disabled={pending || !data}
-          className={actionClass} aria-pressed={catalog === key} onClick={() => choose(key)}>{labels[key]}</button>)}
+          className={tabClass(catalog === key)} aria-pressed={catalog === key} onClick={() => choose(key)}>{labels[key]}</button>)}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-headline text-headline-sm text-light-primary">{labels[catalog]}</h2>
-        {data && !form && <button type="button" disabled={pending} className={actionClass} onClick={() => { setForm('new'); setError(''); setNotice('') }}>Agregar registro</button>}
+        {data && !form && <button type="button" disabled={pending} className={primaryActionClass} onClick={() => { setForm('new'); setError(''); setNotice('') }}>Agregar registro</button>}
       </div>
-      {notice && <p role="status" className="text-light-secondary">{notice}</p>}
-      {error && <p role="alert" className="text-light-error">{error}</p>}
+      {notice && (
+        <p role="status" className="flex items-center gap-2 rounded-lg border border-success/30 bg-success-container px-4 py-3 font-body text-body-md text-on-success-container">
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+          <span>{notice}</span>
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="flex items-center gap-2 rounded-lg border border-light-error/30 bg-light-error-container px-4 py-3 font-body text-body-md text-light-on-error-container">
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
+          <span>{error}</span>
+        </p>
+      )}
       {!data && (error
         ? <button type="button" className={actionClass} onClick={() => { setError(''); if (lifetime.current) void reload(lifetime.current.signal) }}>Reintentar</button>
-        : <p role="status">Cargando catálogos…</p>)}
+        : <p role="status" className="font-body text-body-md text-light-on-surface-variant">Cargando catálogos…</p>)}
       {data && form && <CatalogForm key={form === 'new' ? 'new' : form.id} catalog={catalog}
         entry={form === 'new' ? undefined : form} localities={data.localities} pending={pending}
         onCancel={() => { setForm(null); setError('') }} onSave={values => void save(form === 'new' ? undefined : form.id, values)} />}
-      {data && (data[catalog].length === 0 ? <p>No hay registros en este catálogo.</p> :
-        <ul className="divide-y divide-light-outline-variant rounded-lg border border-light-outline-variant bg-light-surface-container-lowest">
+      {data && (data[catalog].length === 0
+        ? <p className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg font-body text-body-md text-light-on-surface-variant">No hay registros en este catálogo.</p>
+        : <ul className="divide-y divide-light-outline-variant rounded-lg border border-light-outline-variant bg-light-surface-container-lowest shadow-sm">
           {data[catalog].map(entry => <li key={entry.id} className="flex flex-wrap items-center justify-between gap-3 p-gutter-md">
-            <div>
-              <strong>{entry.name}</strong>
-              {'province' in entry && <p>{entry.province}</p>}
-              {'address' in entry && <p>{entry.address} · {data.localities.find(l => l.id === entry.localityId)?.name} · {entry.phone}{entry.email && ' · ' + entry.email}</p>}
-              {'hasEmergency24h' in entry && entry.hasEmergency24h && <p>Declara guardia de 24 hs</p>}
-              <span className={entry.isActive ? 'text-light-secondary' : 'text-light-on-surface-variant'}>{entry.isActive ? 'Activo' : 'Inactivo'}</span>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <strong className="font-title text-title-md text-light-on-surface">{entry.name}</strong>
+                <span className={statusBadgeClass(entry.isActive)}>
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    {entry.isActive ? 'check_circle' : 'cancel'}
+                  </span>
+                  <span>{entry.isActive ? 'Activo' : 'Inactivo'}</span>
+                </span>
+                {'hasEmergency24h' in entry && entry.hasEmergency24h && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-soft-mint px-2.5 py-0.5 font-label text-label-md text-on-soft-mint">
+                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">local_hospital</span>
+                    <span>Declara guardia de 24 hs</span>
+                  </span>
+                )}
+              </div>
+              {'province' in entry && <p className="font-body text-body-sm text-light-on-surface-variant">{entry.province}</p>}
+              {'address' in entry && <p className="font-body text-body-sm text-light-on-surface-variant">{entry.address} · {data.localities.find(l => l.id === entry.localityId)?.name} · {entry.phone}{entry.email && ' · ' + entry.email}</p>}
             </div>
             <div className="flex gap-2">
               <button type="button" className={actionClass} disabled={pending || !!form} onClick={() => { setForm(entry); setError(''); setNotice('') }}>Editar</button>
