@@ -94,7 +94,7 @@ describe('Identity forms and navigation', () => {
     await act(async () => logout?.click())
     await act(async () => respond(Response.json({ userId: 'admin', role: 'Admin', patientId: null })))
     expect(sessionStorage.getItem(key)).toBeNull()
-    expect(container.querySelector('input[name=email]')).not.toBeNull()
+    expect(container.textContent).toContain('Encontrá tu profesional')
     expect(container.querySelector('main h1')?.textContent).not.toBe('Administración')
   })
 
