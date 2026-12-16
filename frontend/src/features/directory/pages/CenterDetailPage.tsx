@@ -4,6 +4,7 @@ import { AsyncContent } from '../../../components/AsyncContent'
 import { ImageWithFallback } from '../../../components/ImageWithFallback'
 import { useApiData } from '../../../lib/useApiData'
 import { usePageTitle } from '../../../lib/usePageTitle'
+import { NextSlot, useNextAvailability } from '../components/NextSlot'
 import { searchProfessionals } from '../../professionals/api'
 import { getEstablishment } from '../api'
 import { EmergencyBadge, EmergencyNotice } from '../components/EmergencyDeclaration'
@@ -142,6 +143,7 @@ function CenterDetail({ id }: { id: string }) {
   )
 }
 function CenterProfessionals({ establishmentId }: { establishmentId: string }) {
+  const availability = useNextAvailability({ establishmentId })
   const fetcher = useCallback((signal: AbortSignal) =>
     searchProfessionals({ establishmentId }, signal), [establishmentId])
   const { state, retry } = useApiData(fetcher)
@@ -198,6 +200,7 @@ function CenterProfessionals({ establishmentId }: { establishmentId: string }) {
                     </Link>
                   </div>
 
+                  <NextSlot state={availability} id={profile.id} />
                   {(coverages.length > 0 || profile.acceptsPrivateCare) && (
                     <div className="pt-gutter-md border-t border-light-surface-container flex flex-wrap items-center gap-1.5">
                       <span className="font-label text-label-md text-light-on-surface-variant mr-0.5">
