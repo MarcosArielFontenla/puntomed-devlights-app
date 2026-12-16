@@ -93,6 +93,9 @@ function stubDirectoryFetch(centers: Establishment[] = []) {
       const emergency = new URL(url, 'http://localhost').searchParams.get('emergency24h') === 'true'
       return Response.json(emergency ? centers.filter((center) => center.hasEmergency24h) : centers)
     }
+    if (url.includes('/api/professionals/next-availability')) {
+      return Response.json({ [sofia.id]: '2026-12-18T02:30:00Z', [martin.id]: null })
+    }
     if (url.includes('/api/professionals/search')) {
       const parsed = new URL(url, 'http://localhost')
       const coverage = parsed.searchParams.get('coverageId')
@@ -171,6 +174,9 @@ describe('DirectorySearchPage — filtro por cobertura', () => {
   it('distingue profesionales al filtrar por cobertura, combina filtros, muestra estado vacío y recupera resultados al limpiar', async () => {
     const fetchMock = stubDirectoryFetch()
     await renderPage('/profesionales', 'professionals')
+    expect(container.textContent).toContain('23:30')
+    expect(container.textContent).toContain('Sin turnos en los próximos 14 días')
+    expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('/next-availability'))).toHaveLength(1)
 
     expect(container.textContent).toContain('Mostrando 2 profesionales publicados.')
     expect(container.textContent).toContain('Dra. Sofía Demo')
@@ -247,6 +253,7 @@ describe('DirectorySearchPage — filtro por cobertura', () => {
 
     const cards = Array.from(container.querySelectorAll('article'))
     expect(cards).toHaveLength(4)
+    expect(cards[0].textContent).toContain('No se pudo consultar la disponibilidad.')
 
     expect(cards[0].textContent).toContain('Coberturas:')
     expect(cards[0].textContent).toContain('OSDE')
@@ -271,6 +278,7 @@ it('abre el perfil del centro y descarta resultados al navegar a otro centro', a
   let finish!: (response: Response) => void
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = new URL(String(input), 'http://localhost')
+    if (url.pathname.endsWith('/next-availability')) return Response.json({})
     if (url.pathname.includes('/directory/')) return Response.json(santaLucia)
     if (url.searchParams.get('establishmentId') === centerA) return Response.json([sofia])
     if (url.searchParams.get('establishmentId') === centerB) return new Promise<Response>(resolve => { finish = resolve })
