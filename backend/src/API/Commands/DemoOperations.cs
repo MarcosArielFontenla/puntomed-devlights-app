@@ -96,8 +96,13 @@ internal static class DemoOperations
                 Console.WriteLine("Professionals: perfil demo vinculado.");
 
                 phase = "horario";
+                var showcase = await services.GetRequiredService<ProfessionalsDemoDataSeeder>().SeedShowcaseAsync(ct);
+                var initializer = services.GetRequiredService<IWeeklyScheduleInitializer>();
+                foreach (var id in showcase)
+                    await initializer.InitializeAsync(id, DemoWeek.ShowcaseHours(), ct);
+
                 var schedule = Enumerable.Range(1, 5).Select(day => new WorkingInterval(day, new TimeOnly(10, 0), new TimeOnly(13, 0)));
-                var created = await services.GetRequiredService<IWeeklyScheduleInitializer>().InitializeAsync(profileId, schedule, ct);
+                var created = await initializer.InitializeAsync(profileId, schedule, ct);
                 Console.WriteLine(created ? "Scheduling: horario inicial creado." : "Scheduling: horario existente conservado.");
             }
 
