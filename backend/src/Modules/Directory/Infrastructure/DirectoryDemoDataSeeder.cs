@@ -65,7 +65,7 @@ public class DirectoryDemoDataSeeder
         ("Sanatorio Demo del Litoral", "Av. Ejemplo 789", "Goya", "Corrientes",
             "+54 3777 00-0003", "turnos@litoral.puntomed.example", true, true, (-29.1440, -59.2619)),
         ("Consultorios Demo Plaza", "Calle Muestra 321", "Goya", "Corrientes",
-            "+54 3777 00-0004", null, true, false, null),
+            "+54 3777 00-0004", null, true, false, (-29.1365, -59.2503)),
         ("Policlínico Demo Norte", "Av. Imaginaria 100", "Resistencia", "Chaco",
             "+54 362 000-0005", "norte@policlinico.puntomed.example", true, true, (-27.4449, -58.9783)),
         ("Centro Demo Misionero", "Calle Inventada 55", "Posadas", "Misiones",

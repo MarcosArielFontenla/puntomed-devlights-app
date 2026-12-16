@@ -79,6 +79,12 @@ En un plan pago, la misma inicialización puede ejecutarse con `dotnet /app/Punt
 
 Si cambió el código de la API pero todas las migraciones del candidato ya están aplicadas, desplegá con el Docker Command vacío. `provision-demo` se reserva para preparar los datos y cuentas de una Demo.
 
+### Verificar las coordenadas de los centros demo
+
+Para el catálogo existente de 12 centros, seguí el paso 4 con la API que incluye `20261216223357_CompleteDemoCenterCoordinates`. Solo hace falta `migrate-demo`. La migración completa pares vacíos de siete establecimientos activos identificados por nombre, dirección, localidad y provincia. Conserva las ubicaciones anteriores y no crea centros. Al revertir la migración se conservan los datos para evitar borrar coordenadas previas.
+
+Abrí [Centros médicos](https://puntomed-web.onrender.com/centros), limpiá los filtros y recargá. Con el catálogo del 16/12/2026 debe decir **12 de 12 centros con ubicación en el mapa**. Abrí **Ver mapa** y desplegá el listado de marcadores cercanos. Si el total difiere, revisá los campos `latitude` y `longitude` en el [catálogo público](https://puntomed-api.onrender.com/api/directory/establishments) y si cambiaron las direcciones. Una base nueva con solo el catálogo inicial muestra 6 de 6.
+
 ## 5. Verificar la versión desplegada
 
 1. Confirmá **Live** y el SHA en API y web. Abrí las rutas públicas y recargá directamente `/centros`, `/profesionales` y `/profesional/agenda` para comprobar el rewrite de la SPA. [Web Demo](https://puntomed-web.onrender.com)
