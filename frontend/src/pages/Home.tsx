@@ -181,7 +181,7 @@ export function Home() {
                     type="submit"
                     className="w-full px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer whitespace-nowrap"
                   >
-                    Buscar
+                    {searchMode === 'prof' ? 'Buscar profesionales' : 'Buscar centros médicos'}
                   </button>
                 </div>
               </form>

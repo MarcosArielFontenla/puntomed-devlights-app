@@ -92,6 +92,7 @@ describe('Home — buscador inicial', () => {
     await selectValue('home-locality', localityId)
     await selectValue('home-specialty', 'Cardiología')
 
+    expect(container.querySelector('button[type="submit"]')?.textContent).toContain('Buscar profesionales')
     const form = container.querySelector('form')!
     await act(async () => {
       form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
@@ -118,6 +119,7 @@ describe('Home — buscador inicial', () => {
     await selectValue('home-locality', localityId)
     await selectValue('home-specialty', 'Cardiología')
 
+    expect(container.querySelector('button[type="submit"]')?.textContent).toContain('Buscar centros médicos')
     const form = container.querySelector('form')!
     await act(async () => {
       form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
