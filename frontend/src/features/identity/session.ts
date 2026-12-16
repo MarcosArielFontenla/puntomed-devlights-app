@@ -17,7 +17,9 @@ export function createSession() {
     active = null
   }
 
-  function logout() {
+  let leavingKey: string | undefined
+  function logout(locationKey?: string) {
+    leavingKey = locationKey
     stop()
     writeGrant(null)
     restoration = 'idle'
@@ -69,6 +71,7 @@ export function createSession() {
     },
     current: () => active?.user ?? null,
     restoration: () => restoration,
+    leaving: () => leavingKey,
     restore,
     stop,
     logout,
@@ -144,4 +147,4 @@ export function createSession() {
   }
 }
 
-export type AuthSession = Omit<ReturnType<typeof createSession>, 'restore' | 'restoration' | 'stop'>
+export type AuthSession = Omit<ReturnType<typeof createSession>, 'restore' | 'restoration' | 'stop' | 'leaving'>

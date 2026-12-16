@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { roleNavigation } from '../features/identity/api'
 import { useSession } from '../features/identity/SessionContext'
 import { getSafeReturnTo } from '../features/identity/returnTo'
@@ -31,6 +31,7 @@ export function PublicHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const closeMenu = () => setMobileMenuOpen(false)
   const { session, user } = useSession()
+  const navigate = useNavigate()
   const location = useLocation()
   const returnTo = location.pathname === '/ingresar' || location.pathname === '/registro'
     ? getSafeReturnTo(location.state, location.search)
@@ -40,7 +41,8 @@ export function PublicHeader() {
     ? [...NAV_ITEMS, { to: schedulePath, label: 'Mis horarios', end: true }, { to: '/profesional/agenda', label: 'Mi agenda', end: true }]
     : NAV_ITEMS
   const logout = (focusTarget: HTMLElement | null) => {
-    session.logout()
+    session.logout(location.key)
+    navigate('/', { replace: true })
     closeMenu()
     focusTarget?.focus()
   }

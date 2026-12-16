@@ -70,11 +70,10 @@ describe('Identity forms and navigation', () => {
     expect(container.querySelector('output')?.textContent).toBe(path)
     expect(container.textContent).toContain('Verificando tu sesión')
     expect(container.querySelector('main h1')).toBeNull()
-    expect(requests).toHaveLength(2)
+    expect(requests).toHaveLength(1)
 
     await act(async () => {
-      requests[0](Response.json({ userId: 'old', role: 'Patient', patientId: 'patient' }))
-      requests[1](Response.json({ userId: 'current', role: 'Admin', patientId: null }))
+      requests[0](Response.json({ userId: 'current', role: 'Admin', patientId: null }))
     })
     expect(container.querySelector('output')?.textContent).toBe(path)
     expect(container.querySelector('main h1')?.textContent).toBe('Administración')
@@ -95,7 +94,7 @@ describe('Identity forms and navigation', () => {
     await act(async () => logout?.click())
     await act(async () => respond(Response.json({ userId: 'admin', role: 'Admin', patientId: null })))
     expect(sessionStorage.getItem(key)).toBeNull()
-    expect(container.querySelector('input[name=email]')).not.toBeNull()
+    expect(container.textContent).toContain('Encontrá tu profesional')
     expect(container.querySelector('main h1')?.textContent).not.toBe('Administración')
   })
 

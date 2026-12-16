@@ -69,6 +69,18 @@ export function AdminCatalogPage() {
     }
   }
 
+  function toggle(entry: Entry) {
+    if (pending || form) return
+    if (catalog === 'specialties') {
+      const action = entry.isActive ? 'Desactivar' : 'Reactivar'
+      const effect = entry.isActive
+        ? 'Los profesionales asociados dejarán de aparecer en búsquedas y de recibir nuevas reservas.'
+        : 'Los perfiles publicados y habilitados podrán volver a aparecer si su sede está activa.'
+      if (!window.confirm(`¿${action} «${entry.name}»? ${effect} Los turnos ya confirmados se conservan.`)) return
+    }
+    void save(entry.id, { isActive: !entry.isActive })
+  }
+
   function choose(next: Catalog) {
     setCatalog(next)
     setForm(null)
@@ -130,7 +142,7 @@ export function AdminCatalogPage() {
             <div className="flex gap-2">
               <button type="button" className={actionClass} disabled={pending || !!form} onClick={() => { setForm(entry); setError(''); setNotice('') }}>Editar</button>
               <button type="button" className={actionClass} disabled={pending || !!form}
-                onClick={() => void save(entry.id, { isActive: !entry.isActive })}>{entry.isActive ? 'Desactivar' : 'Reactivar'}</button>
+                onClick={() => toggle(entry)}>{entry.isActive ? 'Desactivar' : 'Reactivar'}</button>
             </div>
           </li>)}
         </ul>)}

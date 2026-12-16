@@ -91,6 +91,12 @@ it('preserva la edición ante duplicado, guarda, actualiza y permite desactivar 
   }), expect.any(AbortSignal))
   expect(view.querySelector('form')).toBeNull()
   expect(view.querySelector('li')?.textContent).toContain(saved.name)
+  const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValue(true)
+  vi.stubGlobal('confirm', confirm)
+  const calls = request.mock.calls.length
+  await click('Desactivar')
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining(saved.name))
+  expect(request).toHaveBeenCalledTimes(calls)
   for (const active of [false, true]) {
     request.mockResolvedValueOnce(Response.json({ id: row.id })).mockResolvedValueOnce(
       Response.json({ ...empty, specialties: [{ ...saved, isActive: active }] }))
