@@ -15,6 +15,10 @@ type SearchProfile = Pick<
   'id' | 'name' | 'acceptsPrivateCare' | 'specialty' | 'establishment' | 'coverages'
 >
 
+export async function nextAvailability(filters: ServerFilters, signal: AbortSignal) {
+  return await getJson<Record<string, string | null>>('/api/professionals/next-availability' + buildSearchQuery(filters), signal)
+}
+
 export async function searchProfessionals(filters: ServerFilters, signal?: AbortSignal): Promise<SearchProfile[]> {
   return (await getJson<SearchProfile[]>('/api/professionals/search' + buildSearchQuery(filters), signal)) ?? []
 }
