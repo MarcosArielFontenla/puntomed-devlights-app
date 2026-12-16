@@ -53,6 +53,39 @@ public sealed class ProfessionalsDemoDataSeeder(
             ["OSDE"]),
     ];
 
+    // Identificadores reservados para el conjunto opcional de demostración.
+    private static readonly (Guid Id, string Name, string Specialty)[] Showcase =
+    [
+        (Guid.Parse("ded00000-0000-4000-8000-000000000001"), "Ana Demo", "Clínica médica"),
+        (Guid.Parse("ded00000-0000-4000-8000-000000000002"), "Pedro Demo", "Traumatología"),
+        (Guid.Parse("ded00000-0000-4000-8000-000000000003"), "Marina Demo", "Ginecología"),
+        (Guid.Parse("ded00000-0000-4000-8000-000000000004"), "Víctor Demo", "Dermatología"),
+        (Guid.Parse("ded00000-0000-4000-8000-000000000005"), "Luz Demo", "Oftalmología"),
+        (Guid.Parse("ded00000-0000-4000-8000-000000000006"), "Inés Demo", "Odontología"),
+        (Guid.Parse("ded00000-0000-4000-8000-000000000007"), "Luis Demo", "Pediatría"),
+    ];
+
+    public async Task<Guid[]> SeedShowcaseAsync(CancellationToken ct)
+    {
+        var specialties = (await directory.GetSpecialtiesAsync(ct)).ToDictionary(s => s.Name);
+        var center = (await directory.GetEstablishmentsAsync(ct))
+            .Single(e => e.Name == "Clínica Demo Santa Lucía" && e.LocalityName == "Corrientes");
+        var ids = Showcase.Select(x => x.Id).ToArray();
+        var existing = await db.Professionals.AsNoTracking().Where(p => ids.Contains(p.Id)).ToListAsync(ct);
+        foreach (var (id, name, specialty) in Showcase)
+        {
+            if (existing.Any(p => p.Id == id)) continue;
+            db.Professionals.Add(new Professional
+            {
+                Id = id, UserId = Guid.NewGuid(), Name = name, Contact = $"{id:N}@puntomed.example",
+                SpecialtyId = specialties[specialty].Id, EstablishmentId = center.Id,
+                AcceptsPrivateCare = true, IsPublished = true
+            });
+        }
+        await db.SaveChangesAsync(ct);
+        return ids[..^1]; // Luis permanece sin horario inicial.
+    }
+
     public async Task SeedAsync(CancellationToken ct = default) => await SeedProfilesAsync(null, ct);
 
     public async Task<Guid> SeedLinkedDemoAsync(Guid userId, CancellationToken ct)

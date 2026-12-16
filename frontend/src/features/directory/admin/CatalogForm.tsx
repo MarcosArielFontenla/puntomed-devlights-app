@@ -38,7 +38,7 @@ export function CatalogForm({ catalog, entry, localities, pending, onSave, onCan
       className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg shadow-sm">
       <fieldset disabled={pending} className="grid gap-gutter-md sm:grid-cols-2">
         <legend className="mb-4 font-headline text-title-lg text-light-primary">{entry ? 'Editar registro' : 'Crear registro'}</legend>
-        <label className={labelClass}>Nombre<input className={inputClass} required maxLength={catalog === 'establishments' ? 200 : 100} value={name} onChange={e => setName(e.target.value)} /></label>
+        <label className={labelClass}>Nombre<input autoFocus={catalog === 'specialties' && !!entry} pattern={catalog === 'specialties' ? '.*\\S.*' : undefined} className={inputClass} required maxLength={catalog === 'establishments' ? 200 : 100} value={name} onChange={e => setName(e.target.value)} /></label>
         {catalog === 'localities' && <label className={labelClass}>Provincia<input className={inputClass} required maxLength={100} value={province} onChange={e => setProvince(e.target.value)} /></label>}
         {catalog === 'establishments' && <>
           <label className={labelClass}>Localidad<select className={inputClass} required value={localityId} onChange={e => setLocalityId(e.target.value)}>

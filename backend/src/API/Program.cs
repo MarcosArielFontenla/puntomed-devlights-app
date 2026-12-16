@@ -65,6 +65,8 @@ builder.Services.AddScoped<IEstablishmentSpecialtyLookup, EstablishmentSpecialty
 builder.Services.AddSchedulingModule(connectionString);
 builder.Services.AddScoped<IScheduleProfessionalLookup, ScheduleProfessionalLookup>();
 builder.Services.AddScoped<IPublicProfessionalVisibilityLookup, PublicProfessionalVisibilityLookup>();
+builder.Services.AddScoped<IBatchOccupancyLookup, ProfessionalOccupancyLookup>();
+builder.Services.AddScoped<NextAvailabilityService>();
 builder.Services.AddScoped<IProfessionalOccupancyLookup, ProfessionalOccupancyLookup>();
 builder.Services.AddAppointmentsModule(connectionString);
 builder.Services.AddScoped<IBookableSlotLookup, BookableSlotLookup>();
