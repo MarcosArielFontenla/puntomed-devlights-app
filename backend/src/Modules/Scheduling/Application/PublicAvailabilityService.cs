@@ -54,13 +54,18 @@ public sealed class PublicAvailabilityService(
             windowEndUtc,
             cancellationToken);
 
+        return new PublicAvailabilityResponse(professionalId, TimeZoneId,
+            AvailableDays(intervals, occupiedRanges, nowUtc, startDate, horizonDays).ToList());
+    }
+
+    internal static IEnumerable<AvailableDay> AvailableDays(IEnumerable<WorkingInterval> intervals,
+        IReadOnlyList<OccupiedTimeRange> occupiedRanges, DateTimeOffset nowUtc, DateOnly startDate, int horizonDays)
+    {
         var intervalsByDay = intervals
             .GroupBy(interval => interval.DayOfWeek)
             .ToDictionary(
                 group => group.Key,
                 group => group.OrderBy(i => i.StartTime).ToArray());
-
-        var days = new List<AvailableDay>();
 
         for (var offset = 0; offset < horizonDays; offset++)
         {
@@ -74,11 +79,9 @@ public sealed class PublicAvailabilityService(
             var daySlots = BuildDaySlots(date, dayIntervals, nowUtc, occupiedRanges);
             if (daySlots.Count > 0)
             {
-                days.Add(new AvailableDay(date, daySlots));
+                yield return new AvailableDay(date, daySlots);
             }
         }
-
-        return new PublicAvailabilityResponse(professionalId, TimeZoneId, days);
     }
 
     private static List<AvailableSlot> BuildDaySlots(
@@ -138,7 +141,7 @@ public sealed class PublicAvailabilityService(
         return false;
     }
 
-    private static DateTimeOffset ToUtc(DateOnly date, TimeOnly time)
+    internal static DateTimeOffset ToUtc(DateOnly date, TimeOnly time)
     {
         var unspecified = date.ToDateTime(time, DateTimeKind.Unspecified);
         var offset = ArgentinaTimeZone.GetUtcOffset(unspecified);
