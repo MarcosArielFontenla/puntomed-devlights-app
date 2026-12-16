@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { lazy, Suspense } from 'react'
 import { getCenterMarkers } from '../presentation'
 import type { Establishment } from '../types'
@@ -15,10 +16,12 @@ type Props = {
 export function CenterMapPanel({ centers, open, onToggle }: Props) {
   const markers = getCenterMarkers(centers)
 
-  if (!open && markers.length === 0) return null
+  const summary = <p className="mb-2 text-body-sm">{markers.length} de {centers.length} centros con ubicación en el mapa.</p>
+  if (!open && markers.length === 0) return summary
 
   return (
     <section aria-label="Mapa de establecimientos" className="mb-gutter-lg">
+      {summary}
       <button
         type="button"
         className="inline-flex items-center gap-2 rounded border border-light-outline-variant bg-light-surface-container-lowest px-4 py-2 font-label text-label-lg text-light-primary hover:bg-soft-blue"
@@ -38,6 +41,16 @@ export function CenterMapPanel({ centers, open, onToggle }: Props) {
               <Suspense fallback={<p role="status">Cargando mapa…</p>}>
                 <CenterMap markers={markers} />
               </Suspense>
+              <details className="mt-2 text-body-sm">
+                <summary className="cursor-pointer">Identificar centros con marcadores cercanos o superpuestos</summary>
+                <ul>
+                  {markers.map(({ center }) => (
+                    <li key={center.id}>
+                      <Link className="underline" to={`/centros/${center.id}`}>{center.name} · {center.address}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             </>
           ) : (
             <p role="status">No hay coordenadas para estos resultados. Podés consultar sus fichas en el listado.</p>
