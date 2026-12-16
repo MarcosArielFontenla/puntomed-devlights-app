@@ -7,7 +7,8 @@ namespace PuntoMed.Modules.Professionals.Application;
 
 public sealed record AdminProfessionalReference(Guid Id, string? Name);
 public sealed record AdminProfessionalSummary(Guid Id, string Name, bool IsActive, bool IsPublished,
-    AdminProfessionalReference Specialty, AdminProfessionalReference Establishment);
+    AdminProfessionalReference Specialty, AdminProfessionalReference Establishment,
+    string? RegistrationNumber = null, string? Jurisdiction = null);
 
 public enum PublicationResult { Saved, NotFound, InactiveProfile, InvalidDirectoryReferences, InvalidCareOptions }
 
@@ -17,7 +18,7 @@ public sealed class ProfessionalPublicationService(ProfessionalsDbContext db,
     public async Task<IReadOnlyList<AdminProfessionalSummary>> ListAsync(CancellationToken cancellationToken)
     {
         var profiles = await db.Professionals.OrderBy(p => p.Name).ThenBy(p => p.Id)
-            .Select(p => new { p.Id, p.Name, p.IsActive, p.IsPublished, p.SpecialtyId, p.EstablishmentId })
+            .Select(p => new { p.Id, p.Name, p.RegistrationNumber, p.Jurisdiction, p.IsActive, p.IsPublished, p.SpecialtyId, p.EstablishmentId })
             .ToListAsync(cancellationToken);
         if (profiles.Count == 0) return [];
 
@@ -25,11 +26,11 @@ public sealed class ProfessionalPublicationService(ProfessionalsDbContext db,
             profiles.Select(p => p.EstablishmentId).Distinct().ToArray(), cancellationToken);
         return profiles.Select(p => new AdminProfessionalSummary(p.Id, p.Name, p.IsActive, p.IsPublished,
             new(p.SpecialtyId, names.Specialties.GetValueOrDefault(p.SpecialtyId)),
-            new(p.EstablishmentId, names.Establishments.GetValueOrDefault(p.EstablishmentId)))).ToArray();
+            new(p.EstablishmentId, names.Establishments.GetValueOrDefault(p.EstablishmentId)), p.RegistrationNumber, p.Jurisdiction)).ToArray();
     }
 
     public async Task<AdminProfessionalSummary> AddDraftAsync(Guid userId, string name, string contact,
-        ProfessionalDirectoryData references, bool acceptsPrivateCare, CancellationToken ct)
+        ProfessionalDirectoryData references, bool acceptsPrivateCare, string registrationNumber, string jurisdiction, CancellationToken ct)
     {
         var profile = new Professional
         {
@@ -37,13 +38,23 @@ public sealed class ProfessionalPublicationService(ProfessionalsDbContext db,
             SpecialtyId = references.Specialty.Id, EstablishmentId = references.Establishment.Id,
             IsActive = true, IsPublished = false, AcceptsPrivateCare = acceptsPrivateCare
         };
+        profile.SetRegistration(registrationNumber, jurisdiction);
         foreach (var coverage in references.Coverages)
             profile.Coverages.Add(new ProfessionalCoverage(profile.Id, coverage.Id));
         db.Professionals.Add(profile);
         await db.SaveChangesAsync(ct);
         return new(profile.Id, profile.Name, profile.IsActive, profile.IsPublished,
             new(profile.SpecialtyId, references.Specialty.Name),
-            new(profile.EstablishmentId, references.Establishment.Name));
+            new(profile.EstablishmentId, references.Establishment.Name), profile.RegistrationNumber, profile.Jurisdiction);
+    }
+
+    public async Task<bool> UpdateRegistrationAsync(Guid id, string number, string jurisdiction, CancellationToken ct)
+    {
+        var profile = await db.Professionals.SingleOrDefaultAsync(p => p.Id == id, ct);
+        if (profile is null) return false;
+        profile.SetRegistration(number, jurisdiction);
+        await db.SaveChangesAsync(ct);
+        return true;
     }
 
     public async Task<PublicationResult> SetPublishedAsync(Guid id, bool publish, CancellationToken cancellationToken)

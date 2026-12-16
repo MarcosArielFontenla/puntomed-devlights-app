@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePageTitle } from '../../../lib/usePageTitle'
 import { useSession } from '../../identity/SessionContext'
-import { changePublication, listAdminProfessionals, type AdminProfessional } from '../adminPublication'
+import { updateRegistration, changePublication, listAdminProfessionals, type AdminProfessional } from '../adminPublication'
 
-import { CreateProfessionalForm } from '../components/CreateProfessionalForm'
+import { RegistrationFields, CreateProfessionalForm } from '../components/CreateProfessionalForm'
 
 export function AdminPublicationPage() {
   usePageTitle('Publicación de profesionales')
@@ -33,6 +33,27 @@ export function AdminPublicationPage() {
     setSelected(null)
     setError('')
     setRevision(value => value + 1)
+  }
+
+  async function register(id: string, data: FormData) {
+    if (mutation.current) return
+    const controller = new AbortController()
+    mutation.current = controller
+    setSaving(true)
+    setError('')
+    setNotice('')
+    try {
+      await updateRegistration(session, id, data, controller.signal)
+      if (!controller.signal.aborted) {
+        setNotice('Matrícula actualizada.')
+        refresh()
+      }
+    } catch (err) {
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'No se pudo guardar.')
+    } finally {
+      mutation.current = null
+      if (!controller.signal.aborted) setSaving(false)
+    }
   }
 
   async function confirm(profile: AdminProfessional) {
@@ -96,6 +117,16 @@ export function AdminPublicationPage() {
             <li key={profile.id} className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1.5">
+                  <details>
+                    <summary className="cursor-pointer underline">Editar matrícula de {profile.name}</summary>
+                    <form className="grid gap-3 py-3" onSubmit={event => {
+                      event.preventDefault()
+                      void register(profile.id, new FormData(event.currentTarget))
+                    }}>
+                      <RegistrationFields number={profile.registrationNumber} jurisdiction={profile.jurisdiction} />
+                      <button className={secondaryButton} disabled={saving}>Guardar matrícula</button>
+                    </form>
+                  </details>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-headline text-title-md text-light-on-surface">{profile.name}</h3>
                     <span className={'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-label text-label-md ' + (profile.isActive

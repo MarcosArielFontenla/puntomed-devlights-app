@@ -10,6 +10,15 @@ public sealed class Professional
     public Guid SpecialtyId { get; set; }
     public Guid EstablishmentId { get; set; }
     public string Name { get; init; } = string.Empty;
+    public string? RegistrationNumber { get; private set; }
+    public string? Jurisdiction { get; private set; }
+
+    public void SetRegistration(string number, string jurisdiction)
+    {
+        RegistrationNumber = number.Trim();
+        Jurisdiction = jurisdiction.Trim();
+    }
+
     public string Contact { get; set; } = string.Empty;
     public bool AcceptsPrivateCare { get; set; }
     private bool isPublished;

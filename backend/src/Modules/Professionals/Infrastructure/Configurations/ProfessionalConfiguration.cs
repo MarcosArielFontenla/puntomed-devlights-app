@@ -16,6 +16,8 @@ public class ProfessionalConfiguration : IEntityTypeConfiguration<Professional>
         builder.Property(x => x.SpecialtyId).IsRequired();
         builder.Property(x => x.EstablishmentId).IsRequired();
         builder.Property(x => x.Name).IsRequired().HasMaxLength(150);
+        builder.Property(x => x.RegistrationNumber).HasMaxLength(30);
+        builder.Property(x => x.Jurisdiction).HasMaxLength(80);
         builder.Property(x => x.Contact).IsRequired().HasMaxLength(150);
         builder.Property(x => x.AcceptsPrivateCare).IsRequired();
         builder.Property(x => x.IsPublished).IsRequired();

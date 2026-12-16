@@ -142,6 +142,8 @@ it('permite cancelar, valida las modalidades y recupera un alta duplicada conser
   const submit = () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   input('name').value = draft.name
   input('email').value = 'demo@example.test'
+  input('registrationNumber').value = 'QA-123'
+  input('jurisdiction').value = 'Corrientes'
   input('contact').value = 'Consultorio ficticio'
   input('specialtyId').value = 'demo'
   input('establishmentId').value = 'demo'
@@ -163,7 +165,7 @@ it('permite cancelar, valida las modalidades y recupera un alta duplicada conser
   expect(posts).toBe(2)
   created = true
   await act(async () => finish(Response.json(draft, { status: 201 })))
-  expect(container.querySelector('form')).toBeNull()
+  expect(container.querySelector('input[name=email]')).toBeNull()
   expect(container.textContent).toContain('se creó sin publicar')
   expect(container.querySelectorAll('li h3')).toHaveLength(1)
 })

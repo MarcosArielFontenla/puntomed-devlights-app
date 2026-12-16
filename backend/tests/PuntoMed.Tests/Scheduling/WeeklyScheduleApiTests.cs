@@ -341,14 +341,18 @@ public sealed class SchedulingApiFixture : IAsyncLifetime
         };
 
         var existing = Profile();
-        db.Add(existing);
-        await db.SaveChangesAsync();
+        // Escribir con el esquema histórico, anterior a matrícula y jurisdicción.
+        Task InsertLegacy(Professional p) => db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO professionals.professionals
+                ("Id","UserId","SpecialtyId","EstablishmentId","Name","Contact","AcceptsPrivateCare","IsPublished","IsActive")
+            VALUES ({p.Id},{p.UserId},{p.SpecialtyId},{p.EstablishmentId},{p.Name},{p.Contact},false,false,true)
+            """);
+        await InsertLegacy(existing);
         await using (var transaction = await db.Database.BeginTransactionAsync())
         {
-            db.Add(Profile());
-            await db.SaveChangesAsync();
+            await InsertLegacy(Profile());
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                new EfProfessionalStore(db).FindByUserIdAsync(userId, default));
+                db.Professionals.Where(p => p.UserId == userId).Select(p => p.Id).SingleOrDefaultAsync());
             await transaction.RollbackAsync();
             db.ChangeTracker.Clear();
         }
@@ -360,7 +364,10 @@ public sealed class SchedulingApiFixture : IAsyncLifetime
             """).SingleAsync();
         Assert.Equal(0, duplicates);
         await migrator.MigrateAsync();
-        Assert.Equal(existing.Id, (await new EfProfessionalStore(db).FindByUserIdAsync(userId, default))?.Id);
+        var migrated = await new EfProfessionalStore(db).FindByUserIdAsync(userId, default);
+        Assert.Equal(existing.Id, migrated?.Id);
+        Assert.Null(migrated!.RegistrationNumber);
+        Assert.Null(migrated.Jurisdiction);
 
         db.Add(Profile());
         var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());

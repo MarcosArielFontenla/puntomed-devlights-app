@@ -3,6 +3,8 @@ import type { AuthSession } from '../identity/session'
 export interface AdminProfessional {
   id: string
   name: string
+  registrationNumber?: string | null
+  jurisdiction?: string | null
   specialty: { id: string; name: string | null }
   establishment: { id: string; name: string | null }
   isPublished: boolean
@@ -29,6 +31,15 @@ export async function listAdminProfessionals(session: AuthSession, signal: Abort
   return response.json()
 }
 
+export async function updateRegistration(session: AuthSession, id: string, data: FormData, signal: AbortSignal) {
+  const response = await session.authorizedFetch(path + '/' + encodeURIComponent(id) + '/registration', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ registrationNumber: data.get('registrationNumber'), jurisdiction: data.get('jurisdiction') }),
+  }, signal)
+  if (response.status === 400) throw new Error('Revisá la matrícula y la jurisdicción.')
+  await checkResponse(response)
+}
+
 export async function changePublication(session: AuthSession, id: string, isPublished: boolean, signal: AbortSignal) {
   const response = await session.authorizedFetch(path + '/' + encodeURIComponent(id) + '/publication', {
     method: 'PATCH',
@@ -42,6 +53,8 @@ export interface CreateProfessionalInput {
   name: string
   email: string
   password: string
+  registrationNumber: string
+  jurisdiction: string
   contact: string
   specialtyId: string
   establishmentId: string

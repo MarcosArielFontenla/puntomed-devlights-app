@@ -50,6 +50,7 @@ public sealed partial class BookingApiTests
         var password = Guid.NewGuid().ToString("N");
         var email = $"staff-{Guid.NewGuid():N}@example.test";
         var input = new {
+            registrationNumber = "QA-12", jurisdiction = "Corrientes",
             name = "Profesional ficticia", email, password, contact = "Consultorio ficticio",
             establishmentId = await directory.Establishments.Where(c => c.IsActive).Select(c => c.Id).FirstAsync(),
             specialtyId = await directory.Specialties.Where(s => s.IsActive).Select(s => s.Id).FirstAsync(),
@@ -59,6 +60,8 @@ public sealed partial class BookingApiTests
         Task<HttpResponseMessage> Post(object body, string? token) =>
             SubmitJsonAsync(client, HttpMethod.Post, AdminProfiles, body, token);
 
+        Assert.Equal(HttpStatusCode.BadRequest, (await Post(input with { jurisdiction = " " }, admin)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Post(input with { registrationNumber = "<>" }, admin)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Post(input, null)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await Post(input, patient.Token)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Post(input with { password = string.Empty }, admin)).StatusCode);
@@ -97,6 +100,15 @@ public sealed partial class BookingApiTests
         Assert.Equal(input.contact, profile.Contact);
         Assert.Equal(input.coverageIds[0], Assert.Single(profile.Coverages).CoverageId);
         var professional = await LoginAsync(client, email, password);
+        Assert.Equal(input.registrationNumber, profile.RegistrationNumber);
+        var path = $"{AdminProfiles}/{profile.Id}/registration";
+        var change = new { registrationNumber = "QA-44", jurisdiction = "Chaco" };
+        foreach (var token in new[] { professional, patient.Token })
+            Assert.Equal(HttpStatusCode.Forbidden, (await SubmitJsonAsync(client, HttpMethod.Put, path, change, token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SubmitJsonAsync(client, HttpMethod.Put, path, change, admin)).StatusCode);
+        await profiles.Entry(profile).ReloadAsync();
+        Assert.Equal(change.registrationNumber, profile.RegistrationNumber);
+        Assert.Equal(change.jurisdiction, profile.Jurisdiction);
         Assert.Equal(HttpStatusCode.Forbidden, (await Post(input, professional)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, HttpMethod.Get, "/api/professionals/me", professional)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/professionals/{profile.Id}")).StatusCode);
