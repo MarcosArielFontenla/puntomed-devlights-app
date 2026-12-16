@@ -1,3 +1,4 @@
+import illustration from './centro.svg'
 import { Link } from 'react-router'
 import { ImageWithFallback } from '../../../components/ImageWithFallback'
 import { formatLocation } from '../presentation'
@@ -8,11 +9,10 @@ import type { Establishment } from '../types'
 export function CenterCard({ center }: { center: Establishment }) {
   return (
     <article className="h-full bg-light-surface-container-lowest rounded-lg border border-light-outline-variant overflow-hidden shadow-sm flex flex-col">
-      {/* se muestra el panel con ícono */}
       <ImageWithFallback
-        src=""
-        alt={`Imagen de ${center.name}`}
-        className="w-full h-44 object-cover"
+        src={illustration}
+        alt={`Ilustración de centro médico en ${formatLocation(center)}`}
+        className="w-full h-44 shrink-0 bg-soft-blue object-contain"
         fallbackIcon="local_hospital"
         fallbackLabel={formatLocation(center)}
       />

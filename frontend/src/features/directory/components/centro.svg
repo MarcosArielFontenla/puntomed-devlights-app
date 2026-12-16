@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320">
+  <!-- Ilustración vectorial original para PuntoMed. Sin recursos externos. -->
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#c9e8fa"/><stop offset="1" stop-color="#f3fbfc"/>
+    </linearGradient>
+    <pattern id="windows" width="50" height="44" patternUnits="userSpaceOnUse">
+      <rect x="9" y="7" width="32" height="27" rx="3" fill="#447599"/>
+      <path d="M10 8h30L10 30Z" fill="#79aec3"/>
+    </pattern>
+    <g id="tree">
+      <ellipse cy="-40" rx="24" ry="45" fill="#439c90"/>
+      <path stroke="#175d65" stroke-width="5" d="M0 0v-61m0 33 13-17"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h600v320H0z"/>
+  <circle cx="431" cy="80" r="41" fill="#ffdf9e"/>
+  <path fill="#badfd5" d="M0 211q110-81 275 0t325-17v126H0z"/>
+  <path fill="#fff" d="M116 121h368v144H116z"/>
+  <path fill="url(#windows)" d="M150 132h300v93H150z"/>
+  <path fill="#175474" d="M108 113h384v12H108z"/>
+  <rect x="236" y="57" width="128" height="208" rx="6" fill="#ecf4fa"/>
+  <path fill="#067f77" d="M290 78h20v20h20v20h-20v20h-20v-20h-20V98h20z"/>
+  <path fill="#214c70" d="M250 187h100v78H250z"/>
+  <path fill="#9ed6df" d="M258 195h38v70h-38zm46 0h38v70h-38z"/>
+  <path fill="#138679" d="M220 168h160v19H220z"/>
+  <use href="#tree" x="103" y="264"/><use href="#tree" x="491" y="264"/>
+  <path stroke="#80bbaf" stroke-width="7" d="M0 267h600"/>
+  <path fill="#f1f7fa" d="M250 264h100l60 56H190z"/>
+</svg>

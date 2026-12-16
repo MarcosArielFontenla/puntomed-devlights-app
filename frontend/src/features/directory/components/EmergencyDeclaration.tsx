@@ -25,7 +25,7 @@ export function EmergencyNotice() {
       role="note"
       className="font-body text-body-sm text-light-on-surface-variant flex items-start gap-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2"
     >
-      <span className="material-symbols-outlined text-[16px] mt-0.5" aria-hidden="true">
+      <span className="material-symbols-outlined text-[16px] shrink-0 mt-0.5" aria-hidden="true">
         info
       </span>
       <span>{EMERGENCY_DEMO_NOTICE}</span>

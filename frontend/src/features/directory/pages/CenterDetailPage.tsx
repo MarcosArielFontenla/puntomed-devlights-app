@@ -1,9 +1,11 @@
+import illustration from '../components/centro.svg'
 import { useCallback } from 'react'
 import { Link, useParams } from 'react-router'
 import { AsyncContent } from '../../../components/AsyncContent'
 import { ImageWithFallback } from '../../../components/ImageWithFallback'
 import { useApiData } from '../../../lib/useApiData'
 import { usePageTitle } from '../../../lib/usePageTitle'
+import { NextSlot, useNextAvailability } from '../components/NextSlot'
 import { searchProfessionals } from '../../professionals/api'
 import { getEstablishment } from '../api'
 import { EmergencyBadge, EmergencyNotice } from '../components/EmergencyDeclaration'
@@ -67,15 +69,15 @@ function CenterDetail({ id }: { id: string }) {
               <section className="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant overflow-hidden shadow-sm mb-gutter-xl grid grid-cols-1 lg:grid-cols-12">
                 <div className="lg:col-span-5">
                   <ImageWithFallback
-                    src=""
-                    alt={`Imagen de ${center.name}`}
-                    className="w-full h-full min-h-[260px] object-cover"
+                    src={illustration}
+                    alt={`Ilustración de centro médico en ${formatLocation(center)}`}
+                    className="w-full h-64 lg:h-full bg-soft-blue object-contain"
                     fallbackIcon="local_hospital"
                     fallbackLabel={formatLocation(center)}
                   />
                 </div>
 
-                <div className="lg:col-span-7 p-gutter-xl flex flex-col gap-gutter-lg">
+                <div className="lg:col-span-7 min-w-0 [overflow-wrap:anywhere] p-gutter-md sm:p-gutter-xl flex flex-col gap-gutter-lg">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h1 className="font-headline text-headline-lg text-light-primary">
                       {center.name}
@@ -93,7 +95,7 @@ function CenterDetail({ id }: { id: string }) {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md pt-gutter-md border-t border-light-surface-container">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md [&>div:last-child]:sm:col-span-2 pt-gutter-md border-t border-light-surface-container">
                     <div>
                       <span className="block font-label text-label-md text-light-on-surface-variant">
                         Dirección
@@ -107,15 +109,21 @@ function CenterDetail({ id }: { id: string }) {
                         Teléfono
                       </span>
                       <span className="font-body text-body-md text-light-on-surface tabular-nums">
-                        {center.phone}
+                        {center.phone ? <a className="underline" href={`tel:${center.phone.replace(/[^+0-9]/g, '')}`}>{center.phone}</a> : 'No informado'}
                       </span>
                     </div>
                     <div>
                       <span className="block font-label text-label-md text-light-on-surface-variant">
                         Email
                       </span>
-                      <span className="font-body text-body-md text-light-on-surface break-all">
-                        {center.email ?? 'No informado'}
+                      <span className="font-body text-body-md text-light-on-surface">
+                        {center.email ? (
+                          <a className="underline" href={`mailto:${center.email}`}>
+                            {center.email.split(/(?=[@.])/).map((part, index) => (
+                              <span key={index}><wbr />{part}</span>
+                            ))}
+                          </a>
+                        ) : 'No informado'}
                       </span>
                     </div>
                   </div>
@@ -136,6 +144,7 @@ function CenterDetail({ id }: { id: string }) {
   )
 }
 function CenterProfessionals({ establishmentId }: { establishmentId: string }) {
+  const availability = useNextAvailability({ establishmentId })
   const fetcher = useCallback((signal: AbortSignal) =>
     searchProfessionals({ establishmentId }, signal), [establishmentId])
   const { state, retry } = useApiData(fetcher)
@@ -192,6 +201,7 @@ function CenterProfessionals({ establishmentId }: { establishmentId: string }) {
                     </Link>
                   </div>
 
+                  <NextSlot state={availability} id={profile.id} />
                   {(coverages.length > 0 || profile.acceptsPrivateCare) && (
                     <div className="pt-gutter-md border-t border-light-surface-container flex flex-wrap items-center gap-1.5">
                       <span className="font-label text-label-md text-light-on-surface-variant mr-0.5">

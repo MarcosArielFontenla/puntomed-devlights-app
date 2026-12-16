@@ -1,3 +1,4 @@
+import { NextSlot, useNextAvailability } from '../components/NextSlot'
 import { useCallback, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { AsyncContent } from '../../../components/AsyncContent'
@@ -186,6 +187,7 @@ function CentersResults({
 }
 
 function ProfessionalsResults({ localityId, specialtyId, coverageId, query, onReset }: ResultFilters) {
+  const availability = useNextAvailability({ localityId, specialtyId, coverageId })
   const fetcher = useCallback(
     (signal: AbortSignal) => searchProfessionals({ localityId, specialtyId, coverageId }, signal),
     [localityId, specialtyId, coverageId],
@@ -236,6 +238,7 @@ function ProfessionalsResults({ localityId, specialtyId, coverageId, query, onRe
                           </p>
                         </div>
                       </header>
+                      <NextSlot state={availability} id={p.id} />
 
                       {(coverages.length > 0 || p.acceptsPrivateCare) && (
                         <div className="flex flex-wrap items-center gap-1.5">
