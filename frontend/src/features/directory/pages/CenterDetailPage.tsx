@@ -76,7 +76,7 @@ function CenterDetail({ id }: { id: string }) {
                   />
                 </div>
 
-                <div className="lg:col-span-7 p-gutter-xl flex flex-col gap-gutter-lg">
+                <div className="lg:col-span-7 min-w-0 [overflow-wrap:anywhere] p-gutter-md sm:p-gutter-xl flex flex-col gap-gutter-lg">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h1 className="font-headline text-headline-lg text-light-primary">
                       {center.name}
@@ -94,7 +94,7 @@ function CenterDetail({ id }: { id: string }) {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md pt-gutter-md border-t border-light-surface-container">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md [&>div:last-child]:sm:col-span-2 pt-gutter-md border-t border-light-surface-container">
                     <div>
                       <span className="block font-label text-label-md text-light-on-surface-variant">
                         Dirección
@@ -108,15 +108,21 @@ function CenterDetail({ id }: { id: string }) {
                         Teléfono
                       </span>
                       <span className="font-body text-body-md text-light-on-surface tabular-nums">
-                        {center.phone}
+                        {center.phone ? <a className="underline" href={`tel:${center.phone.replace(/[^+0-9]/g, '')}`}>{center.phone}</a> : 'No informado'}
                       </span>
                     </div>
                     <div>
                       <span className="block font-label text-label-md text-light-on-surface-variant">
                         Email
                       </span>
-                      <span className="font-body text-body-md text-light-on-surface break-all">
-                        {center.email ?? 'No informado'}
+                      <span className="font-body text-body-md text-light-on-surface">
+                        {center.email ? (
+                          <a className="underline" href={`mailto:${center.email}`}>
+                            {center.email.split(/(?=[@.])/).map((part, index) => (
+                              <span key={index}><wbr />{part}</span>
+                            ))}
+                          </a>
+                        ) : 'No informado'}
                       </span>
                     </div>
                   </div>
