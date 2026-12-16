@@ -70,8 +70,8 @@ public class DirectoryTests
         var admin = new AdminDirectoryService(db);
         var centers = await directory.GetEstablishmentsAsync();
         var plaza = Assert.Single(centers, c => c.Name == "Consultorios Demo Plaza");
-        Assert.Null(plaza.Latitude);
-        Assert.Null(plaza.Longitude);
+        Assert.Equal(-29.1365, plaza.Latitude);
+        Assert.Equal(-59.2503, plaza.Longitude);
 
         var santaLucia = Assert.Single(centers, c => c.Name == "Clínica Demo Santa Lucía");
         var input = new EstablishmentInput(santaLucia.Name, santaLucia.Address, santaLucia.Phone, santaLucia.Email,
@@ -86,6 +86,8 @@ public class DirectoryTests
         Assert.Equal(moved.Address, updated.Address);
         Assert.Null(updated.Latitude);
         Assert.Null(updated.Longitude);
+        Assert.Contains(await directory.GetEstablishmentsAsync(),
+            c => c.Id == santaLucia.Id && c.Latitude is null && c.Longitude is null);
     }
 
     [Fact]
