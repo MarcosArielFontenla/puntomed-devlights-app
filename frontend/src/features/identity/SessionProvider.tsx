@@ -5,8 +5,15 @@ import { SessionContext, SessionRestorationContext } from './SessionContext'
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session] = useState(createSession)
   useEffect(() => {
-    void session.restore()
-    return session.stop
+    // StrictMode desmonta el primer efecto antes de salir del ciclo actual.
+    let disposed = false
+    queueMicrotask(() => {
+      if (!disposed) void session.restore()
+    })
+    return () => {
+      disposed = true
+      session.stop()
+    }
   }, [session])
   return (
     <SessionContext.Provider value={session}>
