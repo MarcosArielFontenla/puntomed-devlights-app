@@ -143,3 +143,31 @@ it('el Admin puede declarar la guardia de 24 hs de un establecimiento y se enví
   }), expect.any(AbortSignal))
   expect(view.textContent).toContain('Declara guardia de 24 hs')
 })
+it('edita dentro de la fila y devuelve el foco sin guardar al cancelar', async () => {
+  request.mockResolvedValueOnce(Response.json({ ...empty, specialties: [{ id: 'demo', name: 'Demo', isActive: true }] }))
+  await render()
+  await click('Editar')
+  expect(document.activeElement).toBe(view.querySelector('li form input'))
+  await click('Cancelar')
+  expect(document.activeElement?.textContent).toBe('Editar')
+  expect(request).toHaveBeenCalledTimes(1)
+})
+
+it('conserva la fila seleccionada aunque el servidor reordene por nombre', async () => {
+  const rows = Array.from({ length: 30 }, (_, i) => ({ id: String(i), name: 'Especialidad ' + i, isActive: true }))
+  request.mockResolvedValueOnce(Response.json({ ...empty, specialties: rows }))
+  await render()
+  const button = view.querySelector<HTMLButtonElement>('li:last-child button')!
+  await act(async () => button.click())
+  const input = view.querySelector('li:last-child input') as HTMLInputElement
+  expect(input.value).toBe(rows[29].name)
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'ABC')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  request.mockResolvedValueOnce(Response.json({ id: '29' })).mockResolvedValueOnce(
+    Response.json({ ...empty, specialties: [{ ...rows[29], name: 'ABC' }, ...rows.slice(0, 29)] }))
+  await click('Guardar')
+  expect(document.activeElement).toBe(button)
+  expect(view.querySelector('li:last-child strong')?.textContent).toBe('ABC')
+})

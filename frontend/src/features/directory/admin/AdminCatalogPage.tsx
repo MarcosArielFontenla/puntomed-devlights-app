@@ -29,12 +29,28 @@ export function AdminCatalogPage() {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const editButton = useRef<HTMLButtonElement | null>(null)
+  const inline = catalog === 'specialties' && form && form !== 'new' ? form : null
+  useEffect(() => {
+    if (!pending && !form && editButton.current) {
+      editButton.current.focus()
+      editButton.current = null
+    }
+  }, [form, pending])
   const lifetime = useRef<AbortController | null>(null)
 
   const reload = useCallback(async (signal: AbortSignal) => {
     try {
       const latest = await listCatalogs(session, signal)
-      if (!signal.aborted) setData(latest)
+      if (signal.aborted) return
+      const editing = editButton.current !== null
+      setData(previous => {
+        if (!editing || !previous) return latest
+        // Un cambio de nombre puede alterar el orden alfabético del servidor.
+        const order = new Map(previous.specialties.map((entry, index) => [entry.id, index]))
+        const rank = (item: Entry) => order.get(item.id) ?? order.size
+        return { ...latest, specialties: [...latest.specialties].sort((a, b) => rank(a) - rank(b)) }
+      })
     } catch {
       if (!signal.aborted) {
         setData(null)
@@ -82,6 +98,7 @@ export function AdminCatalogPage() {
   }
 
   function choose(next: Catalog) {
+    editButton.current = null
     setCatalog(next)
     setForm(null)
     setError('')
@@ -104,7 +121,7 @@ export function AdminCatalogPage() {
           <span>{notice}</span>
         </p>
       )}
-      {error && (
+      {error && !inline && (
         <p role="alert" className="flex items-center gap-2 rounded-lg border border-light-error/30 bg-light-error-container px-4 py-3 font-body text-body-md text-light-on-error-container">
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
           <span>{error}</span>
@@ -113,7 +130,7 @@ export function AdminCatalogPage() {
       {!data && (error
         ? <button type="button" className={actionClass} onClick={() => { setError(''); if (lifetime.current) void reload(lifetime.current.signal) }}>Reintentar</button>
         : <p role="status" className="font-body text-body-md text-light-on-surface-variant">Cargando catálogos…</p>)}
-      {data && form && <CatalogForm key={form === 'new' ? 'new' : form.id} catalog={catalog}
+      {data && form && !inline && <CatalogForm key={form === 'new' ? 'new' : form.id} catalog={catalog}
         entry={form === 'new' ? undefined : form} localities={data.localities} pending={pending}
         onCancel={() => { setForm(null); setError('') }} onSave={values => void save(form === 'new' ? undefined : form.id, values)} />}
       {data && (data[catalog].length === 0
@@ -140,10 +157,17 @@ export function AdminCatalogPage() {
               {'address' in entry && <p className="font-body text-body-sm text-light-on-surface-variant">{entry.address} · {data.localities.find(l => l.id === entry.localityId)?.name} · {entry.phone}{entry.email && ' · ' + entry.email}</p>}
             </div>
             <div className="flex gap-2">
-              <button type="button" className={actionClass} disabled={pending || !!form} onClick={() => { setForm(entry); setError(''); setNotice('') }}>Editar</button>
+              <button type="button" className={actionClass} disabled={pending || !!form} onClick={event => {
+                if (catalog === 'specialties') editButton.current = event.currentTarget
+                setForm(entry); setError(''); setNotice('') }}>Editar</button>
               <button type="button" className={actionClass} disabled={pending || !!form}
                 onClick={() => toggle(entry)}>{entry.isActive ? 'Desactivar' : 'Reactivar'}</button>
             </div>
+            {inline?.id === entry.id && <div className="w-full">
+              {error && <p role="alert" className="text-light-error">{error}</p>}
+              <CatalogForm entry={entry} catalog={catalog} localities={data.localities} pending={pending}
+                onCancel={() => { setForm(null); setError('') }} onSave={values => void save(entry.id, values)} />
+            </div>}
           </li>)}
         </ul>)}
     </section>
