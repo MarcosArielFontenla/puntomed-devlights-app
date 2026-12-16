@@ -1,3 +1,4 @@
+import illustration from '../components/centro.svg'
 import { useCallback } from 'react'
 import { Link, useParams } from 'react-router'
 import { AsyncContent } from '../../../components/AsyncContent'
@@ -68,9 +69,9 @@ function CenterDetail({ id }: { id: string }) {
               <section className="bg-light-surface-container-lowest rounded-lg border border-light-outline-variant overflow-hidden shadow-sm mb-gutter-xl grid grid-cols-1 lg:grid-cols-12">
                 <div className="lg:col-span-5">
                   <ImageWithFallback
-                    src=""
-                    alt={`Imagen de ${center.name}`}
-                    className="w-full h-full min-h-[260px] object-cover"
+                    src={illustration}
+                    alt={`Ilustración de centro médico en ${formatLocation(center)}`}
+                    className="w-full h-64 lg:h-full bg-soft-blue object-contain"
                     fallbackIcon="local_hospital"
                     fallbackLabel={formatLocation(center)}
                   />
