@@ -4,6 +4,8 @@ public sealed record PublicProfessionalProfileResponse(
     Guid Id,
     string Name,
     string Contact,
+    string? RegistrationNumber,
+    string? Jurisdiction,
     bool AcceptsPrivateCare,
     ProfessionalSpecialtyResponse Specialty,
     ProfessionalEstablishmentResponse Establishment,

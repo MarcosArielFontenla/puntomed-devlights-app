@@ -154,6 +154,9 @@ export function ProfessionalProfileDetails({
             <div className="flex-1 flex flex-col gap-gutter-sm">
               <div>
                 <h1 className="font-headline text-headline-md text-light-primary">{profile.name}</h1>
+                {profile.registrationNumber && profile.jurisdiction && (
+                  <p className="text-body-sm [overflow-wrap:anywhere]">Matrícula {profile.registrationNumber} · {profile.jurisdiction}</p>
+                )}
                 <p className="font-body text-body-md text-light-on-surface-variant mt-1">
                   Especialidad:{' '}
                   <span className="font-semibold text-light-secondary">{profile.specialty.name}</span>

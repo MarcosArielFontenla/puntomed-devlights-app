@@ -1,6 +1,8 @@
 export type PublicProfessionalProfile = {
   id: string
   name: string
+  registrationNumber?: string | null
+  jurisdiction?: string | null
   contact: string
   acceptsPrivateCare: boolean
   specialty: { id: string; name: string }

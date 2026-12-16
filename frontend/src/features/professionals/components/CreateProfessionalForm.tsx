@@ -15,6 +15,19 @@ async function loadOptions(signal: AbortSignal) {
 const control = 'mt-1 block w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none'
 const labelClass = 'block font-label text-label-lg text-light-on-surface'
 
+export function RegistrationFields({ number, jurisdiction }: { number?: string | null; jurisdiction?: string | null }) {
+  return <>
+    <label className={labelClass}>Matrícula
+      <input className={control} name="registrationNumber" defaultValue={number ?? ''} required maxLength={30}
+        pattern="[A-Za-z0-9][A-Za-z0-9.\/\-]*" title="Letras, números, punto, barra o guion" />
+    </label>
+    <label className={labelClass}>Jurisdicción
+      <input className={control} name="jurisdiction" defaultValue={jurisdiction ?? ''} required maxLength={80}
+        pattern="[\p{L}][\p{L} .'\-]*" title="Ingresá el nombre de la jurisdicción" />
+    </label>
+  </>
+}
+
 export function CreateProfessionalForm({ onCancel, onCreated }: {
   onCancel: () => void
   onCreated: (profile: AdminProfessional) => void
@@ -72,6 +85,7 @@ export function CreateProfessionalForm({ onCancel, onCreated }: {
     setError('')
     try {
       const profile = await createProfessional(session, {
+        registrationNumber: value('registrationNumber'), jurisdiction: value('jurisdiction'),
         name: value('name'), email: value('email'), contact: value('contact'), password: value('password'),
         specialtyId: value('specialtyId'), establishmentId: value('establishmentId'), coverageIds, acceptsPrivateCare,
       }, controller.signal)
@@ -98,6 +112,7 @@ export function CreateProfessionalForm({ onCancel, onCreated }: {
           <label className={labelClass}>Contraseña inicial<input className={control} name="password" type="password" autoComplete="new-password" minLength={15} maxLength={128} required /></label>
           <label className={labelClass}>Confirmar contraseña<input className={control} name="confirmation" type="password" autoComplete="new-password" required /></label>
           <label className={labelClass}>Contacto público del perfil<input className={control} name="contact" maxLength={150} required /></label>
+          <RegistrationFields />
           <label className={labelClass}>Especialidad<select className={control} name="specialtyId" required defaultValue="">
             <option value="">Elegí una especialidad</option>
             {specialties.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}

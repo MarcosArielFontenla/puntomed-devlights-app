@@ -45,6 +45,8 @@ public sealed class PublicProfessionalProfileService(
             professional.Id,
             professional.Name,
             professional.Contact,
+            professional.RegistrationNumber,
+            professional.Jurisdiction,
             professional.AcceptsPrivateCare,
             new ProfessionalSpecialtyResponse(directoryData.Specialty.Id, directoryData.Specialty.Name),
             new ProfessionalEstablishmentResponse(

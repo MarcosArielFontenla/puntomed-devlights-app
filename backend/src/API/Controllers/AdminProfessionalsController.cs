@@ -25,6 +25,11 @@ public sealed class AdminProfessionalsController(ProfessionalPublicationService 
         return ValidationProblem(ModelState);
     }
 
+    [HttpPut("{id:guid}/registration")]
+    public async Task<IActionResult> UpdateRegistration(Guid id, RegistrationRequest request, CancellationToken ct) =>
+        await service.UpdateRegistrationAsync(id, request.RegistrationNumber, request.Jurisdiction, ct)
+            ? NoContent() : NotFound();
+
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<AdminProfessionalSummary>>> List(CancellationToken cancellationToken)
         => Ok(await service.ListAsync(cancellationToken));

@@ -13,7 +13,15 @@ using PuntoMed.Modules.Professionals.Infrastructure;
 namespace PuntoMed.API.Registration;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed class CreateProfessionalRequest
+public class RegistrationRequest
+{
+    [Required, RegularExpression(@"[A-Za-z0-9][A-Za-z0-9./-]{0,29}")]
+    public required string RegistrationNumber { get; init; }
+    [Required, RegularExpression(@"[\p{L}][\p{L} .'-]{0,79}")]
+    public required string Jurisdiction { get; init; }
+}
+
+public sealed class CreateProfessionalRequest : RegistrationRequest
 {
     [Required(ErrorMessage = "Ingresá el nombre visible."), MaxLength(150, ErrorMessage = "El nombre visible supera el máximo permitido.")]
     public required string Name { get; init; }
@@ -64,7 +72,7 @@ public sealed class AdminProfessionalCreation(IdentityDbContext identity, Profes
                 return new(Field: "account", Error: "Revisá el correo y la contraseña inicial.");
             }
             var profile = await publication.AddDraftAsync(account.Id, input.Name.Trim(), input.Contact.Trim(),
-                references, input.AcceptsPrivateCare, ct);
+                references, input.AcceptsPrivateCare, input.RegistrationNumber, input.Jurisdiction, ct);
             await transaction.CommitAsync(ct);
             return new(Profile: profile);
         }

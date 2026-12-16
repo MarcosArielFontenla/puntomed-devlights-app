@@ -206,6 +206,9 @@ export function ProfessionalProfileEditor({
                 <p className="w-full rounded border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2.5 text-body-md text-light-on-surface">
                   {profile.name}
                 </p>
+                {profile.registrationNumber && profile.jurisdiction && (
+                  <p className="text-body-sm [overflow-wrap:anywhere]">Matrícula {profile.registrationNumber} · {profile.jurisdiction}</p>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">
