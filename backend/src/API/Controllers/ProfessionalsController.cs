@@ -1,3 +1,4 @@
+using PuntoMed.Modules.Scheduling.Application;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -14,6 +15,17 @@ public sealed class ProfessionalsController(
     PublicProfessionalProfileService profileService,
     OwnProfessionalProfileService ownProfileService) : ControllerBase
 {
+    [AllowAnonymous]
+    [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+    [HttpGet("next-availability")]
+    public async Task<IActionResult> Next([FromServices] PublicProfessionalSearch search,
+        [FromServices] NextAvailabilityService availability, [FromQuery] Guid? localityId,
+        [FromQuery] Guid? specialtyId, [FromQuery] Guid? coverageId, [FromQuery] Guid? establishmentId, CancellationToken ct)
+    {
+        var profiles = await search.SearchAsync(localityId, specialtyId, coverageId, ct, establishmentId);
+        return Ok(await availability.ForPublishedAsync(profiles.Select(p => p.Id).ToArray(), ct));
+    }
+
     [HttpGet("search")]
     [AllowAnonymous]
     public async Task<ActionResult<IReadOnlyList<ProfessionalSearchResult>>> Search([FromServices] PublicProfessionalSearch search,

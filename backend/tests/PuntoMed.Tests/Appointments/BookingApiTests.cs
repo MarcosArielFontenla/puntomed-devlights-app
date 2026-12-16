@@ -27,6 +27,30 @@ public sealed partial class BookingApiTests(FictionalJwtApiFactory factory) : IC
     internal const string ConnectionVariable = "PUNTOMED_BOOKING_API_TEST_CONNECTION";
 
     [BookingPostgresFact]
+    public async Task Next_slot_matches_detail_and_skips_a_slot_taken_by_another_patient()
+    {
+        await using var host = await StartAppointmentsHostAsync();
+        using var client = host.CreateClient();
+        await using var scope = host.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var profile = await CreateProfileAsync(services, Guid.NewGuid());
+        var empty = await CreateProfileAsync(services, Guid.NewGuid());
+        await services.GetRequiredService<IWeeklyScheduleStore>().ReplaceAsync(profile.Id,
+            Enumerable.Range(1, 7).Select(day => new WorkingInterval(day, new TimeOnly(10, 0), new TimeOnly(12, 0))));
+        var detail = await client.GetFromJsonAsync<PublicAvailabilityResponse>($"/api/professionals/{profile.Id}/availability");
+        var slots = detail!.Days.SelectMany(day => day.Slots).ToArray();
+        const string path = "/api/professionals/next-availability";
+        var next = await client.GetFromJsonAsync<Dictionary<Guid, DateTimeOffset?>>(path);
+        Assert.Null(next![empty.Id]);
+        Assert.Equal(slots[0].StartsAtUtc, next[profile.Id]);
+        var patient = await RegisterPatientAsync(client);
+        using var response = await PostBookingAsync(client, patient.Token, profile.Id, slots[0].StartsAtUtc);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var updated = await client.GetFromJsonAsync<Dictionary<Guid, DateTimeOffset?>>(path);
+        Assert.Equal(slots[1].StartsAtUtc, updated![profile.Id]);
+    }
+
+    [BookingPostgresFact]
     public async Task Two_patients_confirming_the_same_slot_receive_one_receipt_and_one_conflict()
     {
         var connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable(ConnectionVariable));
