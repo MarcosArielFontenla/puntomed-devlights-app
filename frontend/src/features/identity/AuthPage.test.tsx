@@ -228,10 +228,13 @@ describe('Identity forms and navigation', () => {
     const menu = container.querySelector('nav[aria-label="Navegación móvil"]')!
     const mobileLogout = [...menu.querySelectorAll('button')].find((button) => button.textContent?.includes('Cerrar sesión'))
     expect([...menu.querySelectorAll('a')].find((link) => link.textContent === label)?.getAttribute('href')).toBe(destination)
+    expect(container.querySelector('footer nav')).toBeNull()
+    expect(container.querySelector('footer')?.textContent).toContain('107')
     expect(mobileLogout).toBeDefined()
     mobileLogout!.focus()
     await act(async () => mobileLogout!.click())
     expect(document.activeElement).toBe(toggle)
+    expect(container.querySelector('footer')?.textContent).toContain('Acceso profesionales')
     expect(container.querySelector('a[href="/ingresar"]')).not.toBeNull()
     expect(container.querySelector('nav[aria-label="Navegación móvil"]')).toBeNull()
   })
