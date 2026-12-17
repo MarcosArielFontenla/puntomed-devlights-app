@@ -234,7 +234,7 @@ describe('Identity forms and navigation', () => {
     mobileLogout!.focus()
     await act(async () => mobileLogout!.click())
     expect(document.activeElement).toBe(toggle)
-    expect(container.querySelector('footer')?.textContent).toContain('Acceso profesionales')
+    expect(container.querySelector('footer')?.textContent).not.toContain('Acceso profesionales')
     expect(container.querySelector('a[href="/ingresar"]')).not.toBeNull()
     expect(container.querySelector('nav[aria-label="Navegación móvil"]')).toBeNull()
   })
