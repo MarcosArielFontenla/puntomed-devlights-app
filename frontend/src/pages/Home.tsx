@@ -87,9 +87,9 @@ export function Home() {
 
               <form
                 onSubmit={handleSubmit}
-                className="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-end"
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] gap-gutter-sm items-end"
               >
-                <div className="md:col-span-3">
+                <div>
                   <label className="flex flex-col gap-1">
                     <span className="font-label text-label-md text-light-on-surface">
                       {searchMode === 'prof' ? 'Nombre del profesional' : 'Nombre del centro'}
@@ -116,7 +116,7 @@ export function Home() {
                   </label>
                 </div>
 
-                <div className="md:col-span-3">
+                <div>
                   <label className="flex flex-col gap-1">
                     <span id="home-locality" className="font-label text-label-md text-light-on-surface">
                       Localidad
@@ -146,7 +146,7 @@ export function Home() {
                   </label>
                 </div>
 
-                <div className="md:col-span-4">
+                <div>
                   <label className="flex flex-col gap-1">
                     <span id="home-specialty" className="font-label text-label-md text-light-on-surface">
                       Especialidad
@@ -176,7 +176,7 @@ export function Home() {
                   </label>
                 </div>
 
-                <div className="md:col-span-2">
+                <div>
                   <button
                     type="submit"
                     className="w-full px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer whitespace-nowrap"
